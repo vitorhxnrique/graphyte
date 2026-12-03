@@ -1,6 +1,6 @@
 package exception;
 
-public class UsuarioNaoEncontradoException extends GraphyteException {
+public class UsuarioNaoEncontradoException extends RegistroNaoEncontradoException {
     public UsuarioNaoEncontradoException(Long id) {
         super("Usuário com id " + id + " não encontrado.");
     }

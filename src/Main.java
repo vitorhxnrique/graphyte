@@ -1,56 +1,132 @@
-import balanceamento.EstrategiaBalanceamento;
-import balanceamento.MenosOcupado;
+import balanceamento.EstrategiaFactory;
+import bo.Coordenador;
+import bo.DadosDeDemonstracao;
+import bo.PedidoBO;
+import bo.TurmaBO;
+import bo.UsuarioBO;
+import bo.WorkerBO;
+import config.ConexaoBanco;
+import config.Configuracao;
+import config.InicializadorBanco;
+import dao.PedidoDAO;
+import dao.TurmaDAO;
+import dao.UsuarioDAO;
+import dao.WorkerDAO;
 import exception.DadosInvalidosException;
+import exception.GraphyteException;
+import exception.PersistenciaException;
+import provedor.ProvedorIA;
+import provedor.ProvedorIAFactory;
+import view.RegistroDeEventos;
+import view.ServidorWeb;
 import vo.Administrador;
-import vo.Aluno;
-import vo.Pedido;
-import vo.Professor;
-import vo.Turma;
-import vo.Usuario;
-import vo.Worker;
 
+import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.SocketException;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class Main {
 
     public static void main(String[] args) {
+        Path arquivoConfiguracao = Path.of(args.length > 0 ? args[0] : "graphyte.properties");
         try {
-            Turma turma = new Turma("2º ano A", 2026);
+            Configuracao configuracao = Configuracao.carregar(arquivoConfiguracao);
 
-            List<Usuario> usuarios = List.of(
-                    new Aluno("Ana Souza", "ana.souza", "hash", turma),
-                    new Professor("Bruno Lima", "bruno.lima", "hash"),
-                    new Administrador("Carla Dias", "carla.dias", "hash"));
+            ConexaoBanco conexao = new ConexaoBanco(configuracao.getBancoUrl(), configuracao.getBancoUsuario(),
+                    configuracao.getBancoSenha());
+            new InicializadorBanco(conexao).criarTabelas();
 
-            System.out.println("Usuários:");
-            for (Usuario usuario : usuarios) {
-                String limite = usuario.getLimiteDiario() == Usuario.SEM_LIMITE
-                        ? "sem limite"
-                        : usuario.getLimiteDiario() + " perguntas/dia";
-                System.out.println("  " + usuario.getNome() + " (" + usuario.getTipo() + ") - " + limite
-                        + ", painel: " + (usuario.podeAcessarPainel() ? "sim" : "não"));
+            UsuarioDAO usuarioDAO = new UsuarioDAO(conexao);
+            TurmaDAO turmaDAO = new TurmaDAO(conexao);
+            WorkerDAO workerDAO = new WorkerDAO(conexao);
+            PedidoDAO pedidoDAO = new PedidoDAO(conexao);
+
+            ProvedorIA provedor = ProvedorIAFactory.criar(configuracao);
+            Coordenador coordenador = new Coordenador(provedor,
+                    EstrategiaFactory.criar(configuracao.getBalanceamento()), configuracao.getCapacidadePorWorker());
+            RegistroDeEventos eventos = new RegistroDeEventos();
+            coordenador.adicionarObservador(eventos);
+
+            UsuarioBO usuarioBO = new UsuarioBO(usuarioDAO, turmaDAO);
+            TurmaBO turmaBO = new TurmaBO(turmaDAO, usuarioDAO);
+            WorkerBO workerBO = new WorkerBO(workerDAO, coordenador);
+            PedidoBO pedidoBO = new PedidoBO(pedidoDAO, coordenador);
+
+            prepararPrimeiroUso(configuracao, usuarioBO, turmaBO, workerBO);
+            workerBO.carregarNoCoordenador();
+            coordenador.iniciarMonitor(configuracao.getIntervaloMonitorSegundos());
+
+            int porta = configuracao.getPortaServidor();
+            ServidorWeb servidor = new ServidorWeb(porta, usuarioBO, turmaBO, workerBO, pedidoBO, coordenador, eventos);
+            servidor.iniciar();
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                servidor.parar();
+                coordenador.encerrar();
+            }));
+
+            System.out.println("Graphyte no ar! Provedor: " + provedor.getNome() + ", modelo: " + provedor.getModelo());
+            System.out.println("Abra no navegador:");
+            for (String endereco : enderecosDaRede()) {
+                System.out.println("  http://" + endereco + ":" + porta);
             }
-
-            Worker pc1 = new Worker("PC 01", "192.168.0.11");
-            Worker pc2 = new Worker("PC 02", "192.168.0.12");
-            pc1.marcarOnline();
-            pc2.marcarOnline();
-            pc1.iniciarAtendimento();
-
-            EstrategiaBalanceamento estrategia = new MenosOcupado();
-            Worker escolhido = estrategia.escolher(List.of(pc1, pc2)).orElseThrow();
-
-            Pedido pedido = new Pedido("O que é fotossíntese?", usuarios.get(0));
-            System.out.println("\nPedido: \"" + pedido.getPergunta() + "\" - " + pedido.getStatus());
-
-            pedido.iniciar(escolhido);
-            System.out.println("Enviado para " + escolhido.getNome() + " (" + escolhido.getUrlBase() + ") - "
-                    + pedido.getStatus());
-
-            pedido.concluir("É o processo em que as plantas produzem alimento usando a luz do sol.");
-            System.out.println("Resposta: " + pedido.getResposta() + " - " + pedido.getStatus());
+        } catch (PersistenciaException e) {
+            encerrarComErro("Problema com o banco de dados: " + e.getMessage()
+                    + "\nConfira se o PostgreSQL está ligado e os dados em " + arquivoConfiguracao + ".");
         } catch (DadosInvalidosException e) {
-            System.out.println("Dado inválido: " + e.getMessage());
+            encerrarComErro("Configuração inválida: " + e.getMessage());
+        } catch (GraphyteException e) {
+            encerrarComErro("Não foi possível preparar os dados iniciais: " + e.getMessage());
+        } catch (IOException e) {
+            encerrarComErro("Não foi possível abrir o servidor web: " + e.getMessage()
+                    + "\nTalvez a porta já esteja em uso. Mude servidor.porta em " + arquivoConfiguracao + ".");
         }
+    }
+
+    private static void prepararPrimeiroUso(Configuracao configuracao, UsuarioBO usuarioBO, TurmaBO turmaBO,
+                                            WorkerBO workerBO) throws GraphyteException {
+        Optional<Administrador> administrador = usuarioBO.criarAdministradorInicialSeNecessario();
+        if (administrador.isEmpty()) {
+            return;
+        }
+        System.out.println("Primeiro uso: criado o usuário '" + UsuarioBO.LOGIN_ADMIN_INICIAL + "' com a senha '"
+                + UsuarioBO.SENHA_ADMIN_INICIAL + "'. Troque a senha no painel.");
+        if (configuracao.isDadosDemonstracao()) {
+            boolean simulado = configuracao.getProvedor().equals("simulado");
+            new DadosDeDemonstracao(usuarioBO, turmaBO, workerBO).criar(administrador.get(), simulado);
+            System.out.println("Dados de demonstração criados: alunos 'ana' e 'caio', professor 'bruno' (senha "
+                    + DadosDeDemonstracao.SENHA_PADRAO + ")" + (simulado ? " e 3 computadores fictícios."
+                    : " e o computador 'Este PC' (Ollama em 127.0.0.1)."));
+        }
+    }
+
+    private static List<String> enderecosDaRede() {
+        List<String> enderecos = new ArrayList<>();
+        try {
+            for (NetworkInterface placa : NetworkInterface.networkInterfaces().toList()) {
+                if (!placa.isUp() || placa.isLoopback()) {
+                    continue;
+                }
+                for (InetAddress endereco : placa.inetAddresses().toList()) {
+                    if (endereco instanceof Inet4Address) {
+                        enderecos.add(endereco.getHostAddress());
+                    }
+                }
+            }
+        } catch (SocketException e) {
+            System.err.println("Não foi possível listar os endereços de rede: " + e.getMessage());
+        }
+        enderecos.add("localhost");
+        return enderecos;
+    }
+
+    private static void encerrarComErro(String mensagem) {
+        System.err.println(mensagem);
+        System.exit(1);
     }
 }

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graphyte — Entrar</title>
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<main class="login">
+  <form id="formulario">
+    <h1>Graph<span>yte</span></h1>
+    <p class="sub">Assistente de IA do laboratório da escola. Funciona sem internet.</p>
+    <div>
+      <label for="login">Login</label>
+      <input id="login" autocomplete="username" autocapitalize="none" required>
+    </div>
+    <div>
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" autocomplete="current-password" required>
+    </div>
+    <button type="submit" id="entrar">Entrar</button>
+    <p class="erro-texto" id="erro"></p>
+  </form>
+</main>
+<script src="/comum.js"></script>
+<script>
+  fetch("/api/eu").then(r => { if (r.ok) location.href = "/chat.html"; });
+
+  document.getElementById("formulario").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const botao = document.getElementById("entrar");
+    const erro = document.getElementById("erro");
+    botao.disabled = true;
+    erro.textContent = "";
+    try {
+      await api("/api/login", "POST", {
+        login: document.getElementById("login").value,
+        senha: document.getElementById("senha").value
+      });
+      location.href = "/chat.html";
+    } catch (e) {
+      erro.textContent = e.message;
+    } finally {
+      botao.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

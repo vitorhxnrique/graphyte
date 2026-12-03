@@ -8,4 +8,6 @@ import java.util.Optional;
 public interface EstrategiaBalanceamento {
 
     Optional<Worker> escolher(List<Worker> workers);
+
+    String getNome();
 }

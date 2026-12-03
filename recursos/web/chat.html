@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Graphyte — Chat</title>
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<div class="chat-pagina">
+  <header class="topo">
+    <div class="marca">Graph<span>yte</span></div>
+    <div class="espaco"></div>
+    <div class="info" id="info"></div>
+    <a href="/painel.html" id="linkPainel" class="oculto">Painel</a>
+    <button class="link" id="sair">Sair</button>
+  </header>
+  <div id="mensagens"></div>
+  <form class="compositor" id="formulario">
+    <div class="dentro">
+      <textarea id="pergunta" placeholder="Escreva sua pergunta…" maxlength="4000"></textarea>
+      <button type="submit" id="enviar">Enviar</button>
+    </div>
+  </form>
+</div>
+<script src="/comum.js"></script>
+<script>
+  const mensagens = document.getElementById("mensagens");
+  const campo = document.getElementById("pergunta");
+  const botao = document.getElementById("enviar");
+  let usuario;
+
+  function atualizarInfo() {
+    document.getElementById("info").innerHTML =
+      "<span class=\"nome-usuario\"><strong>" + escapar(usuario.nome) + "</strong><br></span>" + escapar(textoLimite(usuario));
+  }
+
+  function rolar() {
+    mensagens.scrollTop = mensagens.scrollHeight;
+  }
+
+  function mostrarVazio() {
+    mensagens.append(elemento("div", { classe: "vazio", id: "vazio" },
+      elemento("strong", { texto: "Olá, " + usuario.nome.split(" ")[0] + "!" }),
+      "Pergunte qualquer coisa sobre as matérias. A resposta é gerada pelos computadores do laboratório, sem internet."));
+  }
+
+  function balaoPergunta(texto) {
+    mensagens.append(elemento("div", { classe: "msg eu", texto }));
+  }
+
+  function balaoResposta() {
+    const texto = elemento("div", { classe: "texto" });
+    const rodape = elemento("span", { classe: "rodape" });
+    const balao = elemento("div", { classe: "msg ia" }, texto, rodape);
+    mensagens.append(balao);
+    return { balao, texto, rodape };
+  }
+
+  function segundos(valor) {
+    return valor.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " s";
+  }
+
+  async function carregar() {
+    usuario = await api("/api/eu");
+    atualizarInfo();
+    if (usuario.podeAcessarPainel) document.getElementById("linkPainel").classList.remove("oculto");
+    const historico = await api("/api/historico");
+    if (historico.length === 0) mostrarVazio();
+    for (const pedido of historico.reverse()) {
+      balaoPergunta(pedido.pergunta);
+      const { balao, texto, rodape } = balaoResposta();
+      if (pedido.status === "CONCLUIDO") {
+        texto.innerHTML = formatarResposta(pedido.resposta);
+        rodape.textContent = pedido.worker + " · " + pedido.criadoEm;
+      } else {
+        balao.className = "msg erro";
+        texto.textContent = pedido.erro || "Pergunta não respondida.";
+      }
+    }
+    rolar();
+    campo.focus();
+  }
+
+  async function perguntar(pergunta) {
+    document.getElementById("vazio")?.remove();
+    balaoPergunta(pergunta);
+    const { balao, texto, rodape } = balaoResposta();
+    texto.classList.add("digitando");
+    rodape.textContent = "Aguardando um computador livre…";
+    rolar();
+    let conteudo = "";
+
+    function mostrarErro(mensagem) {
+      balao.className = "msg erro";
+      texto.classList.remove("digitando");
+      texto.textContent = mensagem;
+      rodape.textContent = "";
+    }
+
+    function tratar(evento) {
+      if (evento.tipo === "worker") {
+        conteudo = "";
+        texto.innerHTML = "";
+        rodape.textContent = evento.nome + " está respondendo…";
+      } else if (evento.tipo === "trecho") {
+        conteudo += evento.texto;
+        texto.innerHTML = formatarResposta(conteudo);
+        rolar();
+      } else if (evento.tipo === "fim") {
+        texto.classList.remove("digitando");
+        rodape.textContent = evento.worker + " · " + segundos(evento.segundos);
+        usuario.perguntasHoje = evento.perguntasHoje;
+        atualizarInfo();
+      } else if (evento.tipo === "erro") {
+        mostrarErro(evento.mensagem);
+      }
+    }
+
+    try {
+      const resposta = await fetch("/api/perguntar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pergunta })
+      });
+      if (resposta.status === 401) {
+        location.href = "/";
+        return;
+      }
+      if (!resposta.ok) {
+        const dados = await resposta.json().catch(() => ({}));
+        throw new Error(dados.erro || "Erro " + resposta.status);
+      }
+      const leitor = resposta.body.getReader();
+      const decodificador = new TextDecoder();
+      let pendente = "";
+      while (true) {
+        const { done, value } = await leitor.read();
+        if (done) break;
+        pendente += decodificador.decode(value, { stream: true });
+        let fimDaLinha;
+        while ((fimDaLinha = pendente.indexOf("\n")) >= 0) {
+          const linha = pendente.slice(0, fimDaLinha).trim();
+          pendente = pendente.slice(fimDaLinha + 1);
+          if (linha) tratar(JSON.parse(linha));
+        }
+      }
+      if (texto.classList.contains("digitando")) mostrarErro("A conexão caiu antes do fim da resposta.");
+    } catch (e) {
+      mostrarErro(e.message === "Failed to fetch" ? "Sem conexão com o coordenador." : e.message);
+    }
+    rolar();
+  }
+
+  document.getElementById("formulario").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const pergunta = campo.value.trim();
+    if (!pergunta || botao.disabled) return;
+    campo.value = "";
+    botao.disabled = true;
+    try {
+      await perguntar(pergunta);
+    } finally {
+      botao.disabled = false;
+      campo.focus();
+    }
+  });
+
+  campo.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter" && !evento.shiftKey && window.matchMedia("(pointer: fine)").matches) {
+      evento.preventDefault();
+      document.getElementById("formulario").requestSubmit();
+    }
+  });
+
+  document.getElementById("sair").addEventListener("click", sair);
+  carregar().catch((e) => mensagens.append(elemento("div", { classe: "msg erro", texto: e.message })));
+</script>
+</body>
+</html>

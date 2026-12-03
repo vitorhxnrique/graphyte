@@ -14,4 +14,9 @@ public class MenosOcupado implements EstrategiaBalanceamento {
                 .filter(Worker::estaDisponivel)
                 .min(Comparator.comparingInt(Worker::getPedidosAtivos));
     }
+
+    @Override
+    public String getNome() {
+        return "Menos ocupado";
+    }
 }

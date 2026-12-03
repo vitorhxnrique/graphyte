@@ -25,6 +25,21 @@ public class Pedido extends Entidade {
         this.status = StatusPedido.AGUARDANDO;
     }
 
+    public Pedido(Long id, String pergunta, Usuario autor, LocalDateTime criadoEm, StatusPedido status,
+                  Worker worker, String resposta, String mensagemErro,
+                  LocalDateTime iniciadoEm, LocalDateTime concluidoEm) throws DadosInvalidosException {
+        setId(id);
+        this.pergunta = exigirTexto(pergunta, "pergunta", TAMANHO_MAXIMO_PERGUNTA);
+        this.autor = exigirNaoNulo(autor, "autor");
+        this.criadoEm = exigirNaoNulo(criadoEm, "criado em");
+        this.status = exigirNaoNulo(status, "status");
+        this.worker = worker;
+        this.resposta = resposta;
+        this.mensagemErro = mensagemErro;
+        this.iniciadoEm = iniciadoEm;
+        this.concluidoEm = concluidoEm;
+    }
+
     public void iniciar(Worker worker) throws DadosInvalidosException {
         exigirStatus(StatusPedido.AGUARDANDO, "iniciar");
         this.worker = exigirNaoNulo(worker, "worker");
