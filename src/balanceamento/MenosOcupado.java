@@ -12,6 +12,6 @@ public class MenosOcupado implements EstrategiaBalanceamento {
     public Optional<Worker> escolher(List<Worker> workers) {
         return workers.stream()
                 .filter(Worker::estaDisponivel)
-                .min(Comparator.comparingInt(Worker::getPedidosAtivos));
+                .min(Comparator.comparingDouble(Worker::getCargaRelativa));
     }
 }

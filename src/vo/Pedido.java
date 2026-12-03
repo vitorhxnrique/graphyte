@@ -8,7 +8,7 @@ public class Pedido extends Entidade {
     public static final int TAMANHO_MAXIMO_PERGUNTA = 4000;
 
     private final String pergunta;
-    private final Usuario autor;
+    private final Conversa conversa;
     private final LocalDateTime criadoEm;
 
     private StatusPedido status;
@@ -18,9 +18,9 @@ public class Pedido extends Entidade {
     private LocalDateTime iniciadoEm;
     private LocalDateTime concluidoEm;
 
-    public Pedido(String pergunta, Usuario autor) throws DadosInvalidosException {
+    Pedido(String pergunta, Conversa conversa) throws DadosInvalidosException {
         this.pergunta = exigirTexto(pergunta, "pergunta", TAMANHO_MAXIMO_PERGUNTA);
-        this.autor = exigirNaoNulo(autor, "autor");
+        this.conversa = exigirNaoNulo(conversa, "conversa");
         this.criadoEm = LocalDateTime.now();
         this.status = StatusPedido.AGUARDANDO;
     }
@@ -35,6 +35,7 @@ public class Pedido extends Entidade {
     public void concluir(String resposta) throws DadosInvalidosException {
         exigirStatus(StatusPedido.EM_ANDAMENTO, "concluir");
         this.resposta = exigirNaoNulo(resposta, "resposta");
+        conversa.registrarResposta(resposta);
         this.status = StatusPedido.CONCLUIDO;
         this.concluidoEm = LocalDateTime.now();
     }
@@ -70,8 +71,12 @@ public class Pedido extends Entidade {
         return pergunta;
     }
 
+    public Conversa getConversa() {
+        return conversa;
+    }
+
     public Usuario getAutor() {
-        return autor;
+        return conversa.getDono();
     }
 
     public LocalDateTime getCriadoEm() {
@@ -104,7 +109,7 @@ public class Pedido extends Entidade {
 
     @Override
     public String toString() {
-        return "Pedido{id=" + getId() + ", autor=" + autor.getLogin() + ", status=" + status
+        return "Pedido{id=" + getId() + ", autor=" + getAutor().getLogin() + ", status=" + status
                 + ", worker=" + (worker == null ? "-" : worker.getNome()) + "}";
     }
 }
