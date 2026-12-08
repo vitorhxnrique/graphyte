@@ -47,6 +47,7 @@ final class ConversorJson {
         json.put("nome", worker.getNome());
         json.put("host", worker.getHost());
         json.put("porta", worker.getPorta());
+        json.put("capacidade", worker.getCapacidadeMaxima());
         json.put("url", worker.getUrlBase());
         json.put("ativo", worker.isAtivo());
         json.put("online", worker.isOnline());

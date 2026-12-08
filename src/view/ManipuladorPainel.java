@@ -40,7 +40,6 @@ public class ManipuladorPainel extends ManipuladorBase {
                 .toList());
         json.put("workersOnline", situacao.workersOnline());
         json.put("pedidosNaFila", situacao.pedidosNaFila());
-        json.put("capacidadePorWorker", situacao.capacidadePorWorker());
         json.put("modelo", situacao.modelo());
         json.put("provedor", situacao.provedor());
         json.put("estrategia", situacao.estrategia());

@@ -21,7 +21,7 @@ public class WorkerDAO extends DaoJdbc<Worker> {
 
     @Override
     protected String getConsultaBase() {
-        return "SELECT id, nome, host, porta, ativo FROM workers";
+        return "SELECT id, nome, host, porta, ativo, capacidade FROM workers";
     }
 
     @Override
@@ -36,7 +36,7 @@ public class WorkerDAO extends DaoJdbc<Worker> {
 
     static Worker montar(ResultSet linha, String prefixo) throws SQLException, DadosInvalidosException {
         Worker worker = new Worker(linha.getString(prefixo + "nome"), linha.getString(prefixo + "host"),
-                linha.getInt(prefixo + "porta"));
+                linha.getInt(prefixo + "porta"), linha.getInt(prefixo + "capacidade"));
         worker.setId(linha.getLong(prefixo + "id"));
         if (!linha.getBoolean(prefixo + "ativo")) {
             worker.desativar();
@@ -46,14 +46,16 @@ public class WorkerDAO extends DaoJdbc<Worker> {
 
     @Override
     public Worker inserir(Worker worker) throws PersistenciaException {
-        return inserirComId(worker, "INSERT INTO workers (nome, host, porta, ativo) VALUES (?, ?, ?, ?)",
-                worker.getNome(), worker.getHost(), worker.getPorta(), worker.isAtivo());
+        return inserirComId(worker, "INSERT INTO workers (nome, host, porta, ativo, capacidade) VALUES (?, ?, ?, ?, ?)",
+                worker.getNome(), worker.getHost(), worker.getPorta(), worker.isAtivo(),
+                worker.getCapacidadeMaxima());
     }
 
     @Override
     public void atualizar(Worker worker) throws PersistenciaException {
-        executar("UPDATE workers SET nome = ?, host = ?, porta = ?, ativo = ? WHERE id = ?",
-                worker.getNome(), worker.getHost(), worker.getPorta(), worker.isAtivo(), worker.getId());
+        executar("UPDATE workers SET nome = ?, host = ?, porta = ?, ativo = ?, capacidade = ? WHERE id = ?",
+                worker.getNome(), worker.getHost(), worker.getPorta(), worker.isAtivo(),
+                worker.getCapacidadeMaxima(), worker.getId());
     }
 
     public boolean existeEndereco(String host, int porta, Long ignorarId) throws PersistenciaException {

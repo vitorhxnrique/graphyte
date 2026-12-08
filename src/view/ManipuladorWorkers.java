@@ -13,7 +13,7 @@ public class ManipuladorWorkers extends ManipuladorCrud {
         this.workerBO = workerBO;
     }
 
-    private record Formulario(String nome, String host, Integer porta, Boolean ativo) {
+    private record Formulario(String nome, String host, Integer porta, Integer capacidade, Boolean ativo) {
     }
 
     @Override
@@ -24,14 +24,16 @@ public class ManipuladorWorkers extends ManipuladorCrud {
     @Override
     protected Object criar(Usuario usuario, String json) throws GraphyteException {
         Formulario dados = converter(json, Formulario.class);
-        return ConversorJson.worker(workerBO.cadastrar(usuario, dados.nome(), dados.host(), dados.porta()), null);
+        return ConversorJson.worker(workerBO.cadastrar(usuario, dados.nome(), dados.host(), dados.porta(),
+                dados.capacidade()), null);
     }
 
     @Override
     protected Object atualizar(Usuario usuario, Long id, String json) throws GraphyteException {
         Formulario dados = converter(json, Formulario.class);
         return ConversorJson.worker(
-                workerBO.atualizar(usuario, id, dados.nome(), dados.host(), dados.porta(), dados.ativo()), null);
+                workerBO.atualizar(usuario, id, dados.nome(), dados.host(), dados.porta(),
+                        dados.capacidade(), dados.ativo()), null);
     }
 
     @Override

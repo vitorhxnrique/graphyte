@@ -14,9 +14,12 @@ public class WorkerBO {
     private final WorkerDAO workerDAO;
     private final Coordenador coordenador;
 
-    public WorkerBO(WorkerDAO workerDAO, Coordenador coordenador) {
+    private final int capacidadePadrao;
+
+    public WorkerBO(WorkerDAO workerDAO, Coordenador coordenador, int capacidadePadrao) {
         this.workerDAO = workerDAO;
         this.coordenador = coordenador;
+        this.capacidadePadrao = capacidadePadrao;
     }
 
     public void carregarNoCoordenador() throws DadosInvalidosException, PersistenciaException {
@@ -28,17 +31,19 @@ public class WorkerBO {
         return coordenador.listarWorkers();
     }
 
-    public Worker cadastrar(Usuario solicitante, String nome, String host, Integer porta)
+    public Worker cadastrar(Usuario solicitante, String nome, String host, Integer porta, Integer capacidade)
             throws AcessoNegadoException, DadosInvalidosException, PersistenciaException {
         Permissoes.exigirGerenciamento(solicitante);
-        Worker worker = new Worker(nome, host, porta == null ? Worker.PORTA_PADRAO_OLLAMA : porta);
+        Worker worker = new Worker(nome, host, porta == null ? Worker.PORTA_PADRAO_OLLAMA : porta,
+                capacidade == null ? capacidadePadrao : capacidade);
         exigirEnderecoLivre(worker, null);
         workerDAO.inserir(worker);
         carregarNoCoordenador();
         return worker;
     }
 
-    public Worker atualizar(Usuario solicitante, Long id, String nome, String host, Integer porta, Boolean ativo)
+    public Worker atualizar(Usuario solicitante, Long id, String nome, String host, Integer porta,
+                            Integer capacidade, Boolean ativo)
             throws AcessoNegadoException, DadosInvalidosException, RegistroNaoEncontradoException,
             PersistenciaException {
         Permissoes.exigirGerenciamento(solicitante);
@@ -46,6 +51,9 @@ public class WorkerBO {
         worker.setNome(nome);
         worker.setHost(host);
         worker.setPorta(porta == null ? Worker.PORTA_PADRAO_OLLAMA : porta);
+        if (capacidade != null) {
+            worker.setCapacidadeMaxima(capacidade);
+        }
         if (ativo == null || ativo) {
             worker.ativar();
         } else {

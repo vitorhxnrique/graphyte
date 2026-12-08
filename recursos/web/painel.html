@@ -76,10 +76,11 @@
         { nome: "nome", rotulo: "Nome (ex.: PC 04)" },
         { nome: "host", rotulo: "IP ou nome na rede" },
         { nome: "porta", rotulo: "Porta do Ollama", tipo: "number", padrao: 11434 },
+        { nome: "capacidade", rotulo: "Perguntas ao mesmo tempo (opcional)", tipo: "number" },
         { nome: "ativo", rotulo: "Ativo", tipo: "select", soNaEdicao: true, booleano: true,
           opcoes: () => [["true", "Sim"], ["false", "Não"]] }
       ],
-      colunas: [["nome", "Nome"], ["url", "Endereço"], ["ativo", "Ativo", v => v ? "Sim" : "Não"],
+      colunas: [["nome", "Nome"], ["url", "Endereço"], ["capacidade", "Capacidade"], ["ativo", "Ativo", v => v ? "Sim" : "Não"],
                 ["online", "Situação", v => v ? "Online" : "Offline"]]
     }
   };
@@ -143,10 +144,10 @@
     const workers = dados.workers.map(w => {
       const situacao = !w.ativo ? "inativo" : (w.online ? "online" : "");
       const detalhe = !w.ativo ? "Desativado pelo administrador"
-        : w.online ? w.pedidosAtivos + " de " + dados.capacidadePorWorker + " pedidos em andamento"
+        : w.online ? w.pedidosAtivos + " de " + w.capacidade + " pedidos em andamento"
         : "Offline: " + (w.motivo || "verificando…");
       const barra = elemento("div");
-      barra.style.width = Math.min(100, 100 * w.pedidosAtivos / dados.capacidadePorWorker) + "%";
+      barra.style.width = Math.min(100, 100 * w.pedidosAtivos / w.capacidade) + "%";
       return elemento("div", { classe: "cartao worker" },
         elemento("div", { classe: "nome" }, elemento("span", { classe: "bolinha " + situacao }), w.nome),
         elemento("div", { classe: "detalhe", texto: w.url }),

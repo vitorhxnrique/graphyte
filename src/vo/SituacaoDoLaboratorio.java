@@ -7,7 +7,6 @@ public record SituacaoDoLaboratorio(
         List<Worker> workers,
         Map<Long, String> motivosOffline,
         int pedidosNaFila,
-        int capacidadePorWorker,
         String modelo,
         String provedor,
         String estrategia,

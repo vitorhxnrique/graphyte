@@ -29,24 +29,19 @@ import java.util.concurrent.TimeUnit;
 public class Coordenador {
     private final ProvedorIA provedor;
     private final EstrategiaBalanceamento estrategia;
-    private final int capacidadePorWorker;
     private final List<Worker> workers = new ArrayList<>();
     private final Queue<Pedido> fila = new ArrayDeque<>();
     private final Map<Long, String> motivosOffline = new HashMap<>();
     private final List<ObservadorDeWorker> observadores = new CopyOnWriteArrayList<>();
     private ScheduledExecutorService monitor;
 
-    public Coordenador(ProvedorIA provedor, EstrategiaBalanceamento estrategia, int capacidadePorWorker)
+    public Coordenador(ProvedorIA provedor, EstrategiaBalanceamento estrategia)
             throws DadosInvalidosException {
         if (provedor == null || estrategia == null) {
             throw new DadosInvalidosException("O coordenador precisa de um provedor e de uma estratégia.");
         }
-        if (capacidadePorWorker < 1) {
-            throw new DadosInvalidosException("Cada computador deve atender pelo menos 1 pedido por vez.");
-        }
         this.provedor = provedor;
         this.estrategia = estrategia;
-        this.capacidadePorWorker = capacidadePorWorker;
     }
 
     public void adicionarObservador(ObservadorDeWorker observador) {
@@ -87,7 +82,7 @@ public class Coordenador {
                 }
                 if (fila.peek() == pedido) {
                     List<Worker> comVaga = candidatos.stream()
-                            .filter(worker -> worker.getPedidosAtivos() < capacidadePorWorker)
+                            .filter(Worker::temVaga)
                             .toList();
                     Optional<Worker> escolhido = estrategia.escolher(comVaga);
                     if (escolhido.isPresent()) {
@@ -128,6 +123,7 @@ public class Coordenador {
                 atual.setNome(salvo.getNome());
                 atual.setHost(salvo.getHost());
                 atual.setPorta(salvo.getPorta());
+                atual.setCapacidadeMaxima(salvo.getCapacidadeMaxima());
                 if (salvo.isAtivo()) {
                     atual.ativar();
                 } else {
@@ -221,7 +217,7 @@ public class Coordenador {
 
     public synchronized SituacaoDoLaboratorio obterSituacao(Usuario solicitante) throws AcessoNegadoException {
         Permissoes.exigirPainel(solicitante);
-        return new SituacaoDoLaboratorio(workers, motivosOffline, fila.size(), capacidadePorWorker,
+        return new SituacaoDoLaboratorio(workers, motivosOffline, fila.size(),
                 provedor.getModelo(), provedor.getNome(), estrategia.getNome(), provedor.getTotalRespostas(), provedor.getTotalFalhas(),
                 provedor.getTempoMedioSegundos());
     }

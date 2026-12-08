@@ -49,13 +49,14 @@ public class Main {
 
             ProvedorIA provedor = ProvedorIAFactory.criar(configuracao);
             Coordenador coordenador = new Coordenador(provedor,
-                    EstrategiaFactory.criar(configuracao.getBalanceamento()), configuracao.getCapacidadePorWorker());
+                    EstrategiaFactory.criar(configuracao.getBalanceamento()));
             RegistroDeEventos eventos = new RegistroDeEventos();
             coordenador.adicionarObservador(eventos);
 
             UsuarioBO usuarioBO = new UsuarioBO(usuarioDAO, turmaDAO);
             TurmaBO turmaBO = new TurmaBO(turmaDAO, usuarioDAO);
-            WorkerBO workerBO = new WorkerBO(workerDAO, coordenador);
+            WorkerBO workerBO = new WorkerBO(workerDAO, coordenador,
+                    configuracao.getCapacidadePorWorker());
             PedidoBO pedidoBO = new PedidoBO(pedidoDAO, coordenador);
 
             prepararPrimeiroUso(configuracao, usuarioBO, turmaBO, workerBO);
