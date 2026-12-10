@@ -34,6 +34,14 @@ instalar_pacotes() {
     fi
 }
 
+instalar_ollama() {
+    if command -v ollama > /dev/null; then
+        echo "O Ollama já está instalado."
+    else
+        sudo pacman -S --needed ollama
+    fi
+}
+
 liberar_firewall() {
     if command -v ufw > /dev/null; then
         sudo ufw allow "$@"
@@ -50,7 +58,8 @@ baixar_modelo() {
 
 instalar_principal() {
     passo "Instalando os programas"
-    instalar_pacotes maven postgresql ollama
+    instalar_pacotes maven postgresql
+    instalar_ollama
     command -v javac > /dev/null || sudo pacman -S --needed jdk-openjdk
 
     passo "Ligando o banco de dados"
@@ -113,7 +122,7 @@ instalar_ajudante() {
     done
 
     passo "Instalando a IA"
-    instalar_pacotes ollama
+    instalar_ollama
 
     passo "Deixando a IA aceitar perguntas do PC principal"
     sudo mkdir -p /etc/systemd/system/ollama.service.d
