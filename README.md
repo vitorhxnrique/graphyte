@@ -145,8 +145,32 @@ sudo firewall-cmd --reload
 
 #### PCs com CachyOS/Arch
 
-Instale com `sudo pacman -S ollama` e siga os mesmos passos do Fedora a partir do `systemctl enable`.
-Os comandos de firewall valem se o PC usar o `firewalld`.
+Instale o Ollama e baixe o modelo:
+
+```bash
+sudo pacman -S ollama
+sudo systemctl enable --now ollama
+ollama pull qwen2.5:1.5b
+```
+
+Se o `pacman` der erro 404, use `sudo pacman -Syu ollama`.
+
+Deixe o Ollama aceitar perguntas da rede:
+
+```bash
+sudo mkdir -p /etc/systemd/system/ollama.service.d
+printf '[Service]\nEnvironment="OLLAMA_HOST=0.0.0.0"\n' | sudo tee /etc/systemd/system/ollama.service.d/graphyte.conf
+sudo systemctl daemon-reload
+sudo systemctl restart ollama
+```
+
+Libere o firewall (`ufw`) somente para o coordenador, trocando o IP pelo dele:
+
+```bash
+sudo ufw allow from 192.168.0.10 to any port 11434 proto tcp
+```
+
+Confira com `sudo ufw status` se ele está ativo. Se aparecer `inactive`, o `ufw` não está protegendo a porta.
 
 #### Conferir e cadastrar
 
@@ -159,6 +183,12 @@ curl http://IP-DO-PC:11434/api/tags
 Em qualquer outro computador, o mesmo comando deve falhar. Depois, cadastre o IP em
 **Painel → Computadores**. Em **Perguntas ao mesmo tempo**, use um número menor nos PCs mais fracos e
 maior nos mais fortes.
+
+Para descobrir o IP de um PC, use `ip -4 -br addr` no Linux ou `ipconfig` no Windows. Os dois PCs precisam estar na
+mesma rede.
+
+Para ver o PC novo respondendo, edite os outros no painel e ponha **Ativo: Não**. Com todos livres, o `menos-ocupado`
+escolhe sempre o primeiro da lista. Depois, volte todos para **Sim**.
 
 ## Configuração (`graphyte.properties`)
 
