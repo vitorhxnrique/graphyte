@@ -2,12 +2,25 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 Set-Location (Split-Path $PSScriptRoot)
+$passos = @()
+
+trap {
+    $texto = @("linha $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)", 'passou por:') + $passos
+    foreach ($arquivo in Get-ChildItem "$env:ProgramData\Graphyte\*.log" -ErrorAction SilentlyContinue) {
+        $texto += "--- $($arquivo.Name)"
+        $texto += Get-Content $arquivo.FullName -Tail 15 -ErrorAction SilentlyContinue
+        Copy-Item $arquivo.FullName target\windows -ErrorAction SilentlyContinue
+    }
+    Write-Host ('::error::' + (($texto -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'))
+    exit 1
+}
 $site = 'http://127.0.0.1:8080'
 $programa = "$env:ProgramFiles\Graphyte\Graphyte.exe"
 
 function Exigir($condicao, $texto) {
     if (-not $condicao) { throw "FALHOU: $texto" }
     Write-Host "ok: $texto"
+    $script:passos += "ok: $texto"
 }
 
 function Instalar($opcoes) {
@@ -21,14 +34,11 @@ function Abrir {
     for ($i = 0; $i -lt 90; $i++) {
         try { Invoke-WebRequest $site -UseBasicParsing -TimeoutSec 2 | Out-Null; return } catch { Start-Sleep 1 }
     }
-    Get-ChildItem "$env:ProgramData\Graphyte\*.log" -ErrorAction SilentlyContinue | ForEach-Object {
-        Write-Host "--- $_"; Get-Content $_ -Tail 40
-    }
     throw 'FALHOU: o site não abriu.'
 }
 
 function Forcar-Fechamento {
-    Get-Process Graphyte | Stop-Process -Force
+    Get-Process Graphyte -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep 2
 }
 
