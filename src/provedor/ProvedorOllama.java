@@ -9,7 +9,10 @@ import com.google.gson.JsonParser;
 import exception.FalhaNoProvedorException;
 import vo.Worker;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,18 +20,31 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 public class ProvedorOllama extends ProvedorIABase {
     private static final Duration TEMPO_VERIFICACAO = Duration.ofSeconds(3);
 
+    private static final double TEMPERATURA = 0.2;
+    private static final Duration SILENCIO_TOLERADO = Duration.ofSeconds(5);
+
     private final HttpClient cliente;
+    private final ScheduledExecutorService vigias =
+            Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().factory());
     private final Duration tempoMaximoResposta;
     private final String promptSistema;
     private final Gson gson = new Gson();
@@ -50,6 +66,7 @@ public class ProvedorOllama extends ProvedorIABase {
                 "model", getModelo(),
                 "stream", true,
                 "keep_alive", "30m",
+                "options", Map.of("temperature", TEMPERATURA),
                 "messages", List.of(
                         Map.of("role", "system", "content", promptSistema),
                         Map.of("role", "user", "content", pergunta)));
@@ -58,32 +75,59 @@ public class ProvedorOllama extends ProvedorIABase {
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(corpo)))
                 .build();
+        AtomicLong ultimoSinal = new AtomicLong(System.currentTimeMillis());
+        CompletableFuture<HttpResponse<InputStream>> envio =
+                cliente.sendAsync(requisicao, HttpResponse.BodyHandlers.ofInputStream());
+        ScheduledFuture<?> vigia = vigias.scheduleWithFixedDelay(() -> interromperSeCaiu(worker, envio, ultimoSinal),
+                1, 1, TimeUnit.SECONDS);
         try {
-            HttpResponse<Stream<String>> resposta = cliente.send(requisicao, HttpResponse.BodyHandlers.ofLines());
-            try (Stream<String> linhas = resposta.body()) {
+            HttpResponse<InputStream> resposta = envio.get();
+            try (BufferedReader linhas = new BufferedReader(new InputStreamReader(resposta.body(), UTF_8))) {
                 if (resposta.statusCode() != 200) {
                     throw new FalhaNoProvedorException(worker.getNome() + " devolveu erro "
-                            + resposta.statusCode() + ": " + extrairErro(linhas.collect(Collectors.joining())));
+                            + resposta.statusCode() + ": " + extrairErro(linhas.lines().collect(Collectors.joining())));
                 }
-                return lerTrechos(worker, linhas.iterator(), aoReceberTrecho);
+                return lerTrechos(worker, linhas, ultimoSinal, aoReceberTrecho);
             }
-        } catch (IOException e) {
-            throw new FalhaNoProvedorException(worker.getNome() + " não respondeu: " + descrever(e), e);
-        } catch (UncheckedIOException e) {
-            throw new FalhaNoProvedorException(worker.getNome() + " parou de responder: " + descrever(e.getCause()), e);
+        } catch (ExecutionException e) {
+            throw new FalhaNoProvedorException(worker.getNome() + " não respondeu: " + descrever(e.getCause()), e);
+        } catch (CancellationException e) {
+            throw new FalhaNoProvedorException(worker.getNome() + " caiu antes de responder.", e);
+        } catch (IOException | UncheckedIOException e) {
+            throw new FalhaNoProvedorException(worker.getNome() + " parou de responder: " + descrever(e), e);
         } catch (JsonParseException | IllegalStateException e) {
             throw new FalhaNoProvedorException(worker.getNome() + " enviou uma resposta inválida.", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new FalhaNoProvedorException("Atendimento interrompido.", e);
+        } finally {
+            vigia.cancel(false);
         }
     }
 
-    private String lerTrechos(Worker worker, Iterator<String> linhas, Consumer<String> aoReceberTrecho)
-            throws FalhaNoProvedorException {
+    private static void interromperSeCaiu(Worker worker, CompletableFuture<HttpResponse<InputStream>> envio,
+                                          AtomicLong ultimoSinal) {
+        long silencio = System.currentTimeMillis() - ultimoSinal.get();
+        if (worker.isOnline() || silencio < SILENCIO_TOLERADO.toMillis()) {
+            return;
+        }
+        if (envio.cancel(true) || envio.isCompletedExceptionally()) {
+            return;
+        }
+        try {
+            envio.resultNow().body().close();
+        } catch (IOException e) {
+            System.err.println("Erro ao fechar a conexão com " + worker.getNome() + ": " + e.getMessage());
+        }
+    }
+
+    private String lerTrechos(Worker worker, BufferedReader linhas, AtomicLong ultimoSinal,
+                              Consumer<String> aoReceberTrecho) throws FalhaNoProvedorException, IOException {
         StringBuilder texto = new StringBuilder();
-        while (linhas.hasNext()) {
-            String linha = linhas.next();
+        boolean terminou = false;
+        String linha;
+        while (!terminou && (linha = linhas.readLine()) != null) {
+            ultimoSinal.set(System.currentTimeMillis());
             if (linha.isBlank()) {
                 continue;
             }
@@ -99,9 +143,10 @@ public class ProvedorOllama extends ProvedorIABase {
                     aoReceberTrecho.accept(trecho);
                 }
             }
-            if (parte.has("done") && parte.get("done").getAsBoolean()) {
-                break;
-            }
+            terminou = parte.has("done") && parte.get("done").getAsBoolean();
+        }
+        if (!terminou) {
+            throw new FalhaNoProvedorException(worker.getNome() + " interrompeu a resposta no meio.");
         }
         if (texto.isEmpty()) {
             throw new FalhaNoProvedorException(worker.getNome() + " devolveu uma resposta vazia.");

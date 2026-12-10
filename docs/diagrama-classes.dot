@@ -1,0 +1,61 @@
+digraph Graphyte {
+  graph [rankdir=TB, splines=ortho, nodesep=0.35, ranksep=0.7, fontname="Helvetica", label="Graphyte - diagrama de classes\nseta vazia cheia = herda (é um)   |   seta vazia tracejada = implementa   |   seta simples = usa", labelloc=t, fontsize=20];
+  node [shape=record, fontname="Helvetica", fontsize=11, style=filled, fillcolor=white];
+  edge [fontname="Helvetica", fontsize=10];
+
+  subgraph cluster_vo { label="VO (dados)"; style=filled; color="#e8f0fe";
+    Entidade [label="{«abstract»\nEntidade|- id: Long|+ equals() / hashCode()\l}"];
+    Usuario [label="{«abstract»\nUsuario|- nome\l- login\l- senhaHash\l|+ getLimiteDiario()*\l+ podeAcessarPainel()*\l+ getTipo()*\l+ podePerguntar()\l}"];
+    Aluno [label="{Aluno|- turma: Turma\l|limite: 20\l}"];
+    Professor [label="{Professor|limite: 100\l}"];
+    Administrador [label="{Administrador|sem limite\l}"];
+    Turma [label="{Turma|- nome\l- anoLetivo\l}"];
+    Worker [label="{Worker|- host, porta\l- capacidadeMaxima\l- ativo, online\l- pedidosAtivos\l|+ iniciarAtendimento()\l+ finalizarAtendimento()\l+ marcarOffline()\l}"];
+    Pedido [label="{Pedido|- pergunta, resposta\l- autor: Usuario\l- worker: Worker\l- status\l|+ iniciar()\l+ concluir()\l+ devolverParaFila()\l}"];
+  }
+  subgraph cluster_dao { label="DAO (banco)"; style=filled; color="#e6f4ea";
+    Dao [label="{«interface»\nDao\<T, ID\>|+ inserir()\l+ buscarPorId()\l+ listarTodos()\l+ atualizar()\l+ remover()\l}"];
+    DaoJdbc [label="{«abstract»\nDaoJdbc\<T\>|# mapear()*\l# getConsultaBase()*\l}"];
+    UsuarioDAO; TurmaDAO; WorkerDAO; PedidoDAO;
+  }
+  subgraph cluster_bo { label="BO (regras de negócio)"; style=filled; color="#fef7e0";
+    UsuarioBO; TurmaBO; WorkerBO; PedidoBO;
+    Coordenador [label="{Coordenador|- workers: List\<Worker\>\l- fila: Queue\<Pedido\>\l- motivosOffline: Map\l- observadores: List\l|+ atender()\l+ iniciarMonitor()\l}"];
+    ObservadorDeWorker [label="{«interface»\nObservadorDeWorker\n(Observer)|+ workerFicouOnline()\l+ workerFicouOffline()\l}"];
+  }
+  subgraph cluster_bal { label="Balanceamento"; style=filled; color="#fce8e6";
+    Estrategia [label="{«interface»\nEstrategiaBalanceamento\n(Strategy)|+ escolher()\l}"];
+    MenosOcupado; RoundRobin; EstrategiaFactory [label="EstrategiaFactory\n(Factory)"];
+  }
+  subgraph cluster_prov { label="Provedor de IA"; style=filled; color="#f3e8fd";
+    ProvedorIA [label="{«interface»\nProvedorIA|+ responder()\l+ listarModelos()\l}"];
+    ProvedorIABase [label="{«abstract»\nProvedorIABase\n(Template Method)|- totalRespostas\l- totalFalhas\l|+ responder()\l# gerarResposta()*\l}"];
+    ProvedorOllama; ProvedorSimulado; ProvedorIAFactory [label="ProvedorIAFactory\n(Factory)"];
+  }
+  subgraph cluster_view { label="View (web)"; style=filled; color="#eeeeee";
+    ServidorWeb;
+    ManipuladorBase [label="{«abstract»\nManipuladorBase|# tratar()*\l}"];
+    ManipuladorCrud [label="{«abstract»\nManipuladorCrud|# listar()* # criar()*\l# atualizar()* # remover()*\l}"];
+    ManipuladorSessao; ManipuladorChat; ManipuladorPainel; ManipuladorTurmas; ManipuladorUsuarios; ManipuladorWorkers; RegistroDeEventos;
+  }
+
+  edge [dir=back, arrowtail=empty, style=solid];
+  Entidade -> {Usuario Turma Worker Pedido};
+  Usuario -> {Aluno Professor Administrador};
+  DaoJdbc -> {UsuarioDAO TurmaDAO WorkerDAO PedidoDAO};
+  ProvedorIABase -> {ProvedorOllama ProvedorSimulado};
+  ManipuladorBase -> {ManipuladorSessao ManipuladorChat ManipuladorPainel ManipuladorCrud};
+  ManipuladorCrud -> {ManipuladorTurmas ManipuladorUsuarios ManipuladorWorkers};
+  edge [style=dashed];
+  Dao -> DaoJdbc;
+  ProvedorIA -> ProvedorIABase;
+  Estrategia -> {MenosOcupado RoundRobin};
+  ObservadorDeWorker -> RegistroDeEventos;
+  edge [dir=forward, arrowhead=vee, style=solid, color="#666666"];
+  ServidorWeb -> ManipuladorBase;
+  {ManipuladorUsuarios} -> UsuarioBO; ManipuladorTurmas -> TurmaBO; ManipuladorWorkers -> WorkerBO;
+  ManipuladorChat -> PedidoBO; ManipuladorPainel -> Coordenador;
+  UsuarioBO -> UsuarioDAO; TurmaBO -> TurmaDAO; WorkerBO -> WorkerDAO; PedidoBO -> PedidoDAO;
+  PedidoBO -> Coordenador; WorkerBO -> Coordenador;
+  Coordenador -> Estrategia; Coordenador -> ProvedorIA; Coordenador -> ObservadorDeWorker;
+}

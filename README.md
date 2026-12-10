@@ -70,6 +70,7 @@ Se os celulares não abrirem a página, libere a porta 8080 no coordenador:
 
 - **Windows** (PowerShell como administrador):
   `New-NetFirewallRule -DisplayName "Graphyte - Site" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow`
+- **Linux com ufw** (CachyOS): `sudo ufw allow 8080/tcp`
 - **Linux com firewalld** (o Fedora Workstation já vem com ela liberada):
   `sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload`
 
@@ -175,6 +176,15 @@ maior nos mais fortes.
 | `simulado.hostsComFalha` | Hosts que falham de propósito no modo simulado, para mostrar o failover |
 | `dados.demonstracao` | Cria os usuários de exemplo no primeiro uso |
 
+## Testes
+
+```bash
+mvn test
+```
+
+São 54 testes JUnit 5 na pasta `testes/`: os do **DAO** usam um banco H2 em memória e os do **BO** usam esse banco
+mais uma IA falsa. Eles não precisam do PostgreSQL nem do Ollama ligados.
+
 ## Arquitetura
 
 ```
@@ -189,3 +199,5 @@ View (view/)  →  BO (bo/)  →  DAO (dao/)  →  PostgreSQL
 - **view/**: servidor HTTP do JDK, login por sessão, chat com streaming, painel e CRUD.
 - **Padrões de projeto**: Strategy (balanceamento), Factory (provedor de IA e estratégia),
   Observer (painel avisado quando um PC cai ou volta), Template Method (`ProvedorIABase`, `DaoJdbc`).
+
+![Diagrama de classes](docs/diagrama-classes.png)

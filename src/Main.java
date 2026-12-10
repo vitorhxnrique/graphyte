@@ -110,7 +110,7 @@ public class Main {
         List<String> enderecos = new ArrayList<>();
         try {
             for (NetworkInterface placa : NetworkInterface.networkInterfaces().toList()) {
-                if (!placa.isUp() || placa.isLoopback()) {
+                if (!placa.isUp() || placa.isLoopback() || placa.getName().matches("(docker|br-|veth).*")) {
                     continue;
                 }
                 for (InetAddress endereco : placa.inetAddresses().toList()) {
