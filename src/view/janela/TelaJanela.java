@@ -21,11 +21,14 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.GridBagLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.util.List;
 
 public class TelaJanela implements Tela, ObservadorDeWorker {
@@ -66,6 +69,7 @@ public class TelaJanela implements Tela, ObservadorDeWorker {
                 confirmarDesligamento();
             }
         });
+        janela.setIconImages(List.of(Icone.daJanela(16), Icone.daJanela(32), Icone.daJanela(48), Icone.daJanela(256)));
         janela.setSize(1060, 700);
         janela.setMinimumSize(new Dimension(820, 560));
         janela.setLocationRelativeTo(null);
@@ -198,8 +202,12 @@ public class TelaJanela implements Tela, ObservadorDeWorker {
 
     private void abrirNavegador() {
         try {
-            new ProcessBuilder("xdg-open", enderecoLocal).start();
-        } catch (IOException e) {
+            if (File.separatorChar == '\\') {
+                Desktop.getDesktop().browse(URI.create(enderecoLocal));
+            } else {
+                new ProcessBuilder("xdg-open", enderecoLocal).start();
+            }
+        } catch (IOException | UnsupportedOperationException e) {
             JOptionPane.showMessageDialog(janela, "Abra no navegador deste PC: " + enderecoLocal);
         }
     }

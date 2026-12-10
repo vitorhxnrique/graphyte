@@ -1,0 +1,87 @@
+﻿# Instala o Graphyte de verdade e confere se funciona. Roda no GitHub: num PC seu, ele mexe no Graphyte instalado.
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+Set-Location (Split-Path $PSScriptRoot)
+$site = 'http://127.0.0.1:8080'
+$programa = "$env:ProgramFiles\Graphyte\Graphyte.exe"
+
+function Exigir($condicao, $texto) {
+    if (-not $condicao) { throw "FALHOU: $texto" }
+    Write-Host "ok: $texto"
+}
+
+function Instalar($opcoes) {
+    $p = Start-Process target\windows\Instalar-Graphyte.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=target\windows\instalar.log $opcoes" -PassThru
+    $p.WaitForExit()
+    Exigir ($p.ExitCode -eq 0) "instalador terminou ($opcoes)"
+}
+
+function Abrir {
+    Start-Process $programa
+    for ($i = 0; $i -lt 90; $i++) {
+        try { Invoke-WebRequest $site -UseBasicParsing -TimeoutSec 2 | Out-Null; return } catch { Start-Sleep 1 }
+    }
+    Get-ChildItem "$env:ProgramData\Graphyte\*.log" -ErrorAction SilentlyContinue | ForEach-Object {
+        Write-Host "--- $_"; Get-Content $_ -Tail 40
+    }
+    throw 'FALHOU: o site não abriu.'
+}
+
+function Forcar-Fechamento {
+    Get-Process Graphyte | Stop-Process -Force
+    Start-Sleep 2
+}
+
+function Postar($rota, $dados) {
+    $corpo = [Text.Encoding]::UTF8.GetBytes(($dados | ConvertTo-Json -Compress))
+    $r = Invoke-WebRequest "$site$rota" -Method Post -Body $corpo -ContentType 'application/json' -WebSession $sessao -UseBasicParsing -TimeoutSec 240
+    if ($r.Content -is [byte[]]) { return [Text.Encoding]::UTF8.GetString($r.Content) }
+    return $r.Content
+}
+
+$sessao = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+Instalar ''
+Exigir (Get-NetFirewallRule -DisplayName 'Graphyte (site)' -ErrorAction SilentlyContinue) 'firewall liberado'
+Exigir ((Invoke-WebRequest 'http://127.0.0.1:11434/api/tags' -UseBasicParsing).Content -match 'qwen2.5:1.5b') 'modelo baixado'
+
+Abrir
+Exigir ((Postar '/api/login' @{login = 'user1'; senha = 'user1'}) -match 'user1') 'login do user1'
+
+$resposta = ''
+for ($i = 0; $i -lt 6 -and $resposta -notmatch '"fim"'; $i++) {
+    if ($i) { Start-Sleep 10 }
+    $resposta = Postar '/api/perguntar' @{conversa = $null; pergunta = 'Quanto é 2 + 2? Responda só o número.'; pensar = $false}
+}
+Write-Host $resposta
+Exigir ($resposta -match '"fim"') 'a IA respondeu'
+
+$conversas = (Invoke-WebRequest "$site/api/conversas" -WebSession $sessao -UseBasicParsing).Content
+Exigir ($conversas.Length -gt 5) 'conversa guardada'
+
+Forcar-Fechamento
+Abrir
+$sessao = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+Postar '/api/login' @{login = 'user1'; senha = 'user1'} | Out-Null
+$depois = (Invoke-WebRequest "$site/api/conversas" -WebSession $sessao -UseBasicParsing).Content
+Exigir ($depois -eq $conversas) 'conversa continua lá depois de fechar à força'
+
+$p = Start-Process target\windows\Instalar-Graphyte.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SEMIA=sim' -PassThru
+$p.WaitForExit()
+Exigir ($p.ExitCode -ne 0) 'instalador se recusa a atualizar com o Graphyte aberto'
+
+Forcar-Fechamento
+Instalar '/SEMIA=sim'
+Abrir
+$sessao = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+Exigir ((Postar '/api/login' @{login = 'user1'; senha = 'user1'}) -match 'user1') 'funciona depois de atualizar'
+Forcar-Fechamento
+
+Instalar '/TIPO=ajudante /PRINCIPAL=192.168.0.10'
+$regra = Get-NetFirewallRule -DisplayName 'Graphyte (IA)' | Get-NetFirewallAddressFilter
+Exigir ($regra.RemoteAddress -eq '192.168.0.10') 'firewall do ajudante só aceita o principal'
+Exigir (Get-NetTCPConnection -LocalPort 11434 -State Listen | Where-Object LocalAddress -In '0.0.0.0', '::') 'IA do ajudante aceita a rede'
+
+$p = Start-Process target\windows\Instalar-Graphyte.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TIPO=ajudante /PRINCIPAL=abc' -PassThru
+$p.WaitForExit()
+Exigir ($p.ExitCode -ne 0) 'endereço inválido é recusado'
+Write-Host 'TUDO CERTO'

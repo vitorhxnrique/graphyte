@@ -6,6 +6,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.Arc2D;
@@ -14,6 +15,7 @@ import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.QuadCurve2D;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 import java.util.List;
 
 record Icone(int tamanho, float espessura, Color cor, List<Shape> tracos) implements Icon {
@@ -49,6 +51,18 @@ record Icone(int tamanho, float espessura, Color cor, List<Shape> tracos) implem
 
     static Icone ponto(Color cor) {
         return new Icone(8, 22, cor, List.of(linha(12, 12, 12, 12)));
+    }
+
+    static Image daJanela(int lado) {
+        BufferedImage imagem = new BufferedImage(lado, lado, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D pincel = imagem.createGraphics();
+        pincel.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        pincel.setColor(Color.BLACK);
+        pincel.fill(new RoundRectangle2D.Double(0, 0, lado, lado, lado * 0.46, lado * 0.46));
+        int margem = lado / 8;
+        new Icone(lado - 2 * margem, 1.6f, new Color(0xe1e1e1), LOGO.tracos).paintIcon(null, pincel, margem, margem);
+        pincel.dispose();
+        return imagem;
     }
 
     Icone comTamanho(int novoTamanho) {

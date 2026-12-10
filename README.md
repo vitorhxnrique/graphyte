@@ -51,7 +51,15 @@ O administrador não tem login: é quem está usando o programa no PC principal.
 
 ## Como instalar
 
-Distros Arch-Based sao as unicas funcionais no momento.
+### No Windows 10 ou 11
+
+Baixe o **Instalar-Graphyte.exe**, abra e siga as telas. Ele pergunta se o PC vai ser o **principal** ou um
+**ajudante**, e faz o resto sozinho. Precisa de internet só na instalação, porque baixa uns 3 GB de IA.
+
+- O Windows avisa que o fornecedor é desconhecido: clique em **Mais informações → Executar assim mesmo**.
+- Para atualizar, instale o novo por cima. Os usuários e as conversas continuam.
+
+### No Linux (Arch e derivados)
 
 ```bash
 git clone https://github.com/vitorhxnrique/graphyte
@@ -69,7 +77,7 @@ Ele pergunta o que o PC vai ser:
 ### Colocar um PC ajudante (Deve ser realizado sempre ao trocar de rede)
 
 1. Deixe o Graphyte **ligado no PC principal**. Os dois PCs precisam estar na mesma rede.
-2. No PC ajudante, rode o instalador e escolha **2**.
+2. No PC ajudante, rode o instalador e escolha **2** (no Windows, **PC ajudante**).
 3. Quando ele pedir, digite o endereço que aparece na janela do Graphyte do PC principal.
 4. No final, ele mostra um IP. No programa do PC principal, abra **Computadores → Novo computador** e cadastre esse IP.
 
@@ -121,6 +129,9 @@ View (view/)  →  BO (bo/)  →  DAO (dao/)  →  PostgreSQL
 - **vo/**: dados que passam entre as camadas (`Usuario`, `Worker`, `Conversa`, `Pedido`, `Preferencia`).
 - **Padrões de projeto**: Strategy, Factory, Observer e Template Method.
 
-Para rodar os 67 testes do BO e do DAO: `mvn test`. As configurações ficam em `graphyte.properties`.
+Para rodar os 71 testes: `mvn test`. As configurações ficam em `graphyte.properties`.
+
+No Windows, o PostgreSQL e o Java vêm dentro do programa, e o banco fica em `C:\ProgramData\Graphyte`. O instalador é
+gerado pelo GitHub a cada mudança (aba **Actions**) ou, num Windows, por `windows\montar.ps1`.
 
 ![Diagrama de classes](docs/diagrama-classes.png)

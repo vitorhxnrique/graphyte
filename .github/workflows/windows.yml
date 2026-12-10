@@ -1,0 +1,45 @@
+name: Instalador do Windows
+
+on:
+  push:
+    branches: [main, windows]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Testes
+        run: mvn -q test
+      - name: Montar o instalador
+        shell: powershell
+        run: .\windows\montar.ps1
+      - name: Guardar o instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: Instalar-Graphyte
+          path: target/windows/Instalar-Graphyte.exe
+          compression-level: 0
+          if-no-files-found: error
+      - name: Instalar e testar
+        shell: powershell
+        run: .\windows\testar.ps1
+      - name: Guardar os registros
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: registros
+          path: |
+            target/windows/instalar.log
+            C:\ProgramData\Graphyte\*.log
+          if-no-files-found: ignore

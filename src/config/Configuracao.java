@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -45,6 +46,18 @@ public class Configuracao {
 
     public String getBancoSenha() {
         return texto("banco.senha", "graphyte");
+    }
+
+    /** Pasta do PostgreSQL que vem com o programa. Só o instalador do Windows define. */
+    public Optional<Path> getPastaDoPostgres() {
+        return Optional.ofNullable(System.getProperty("graphyte.postgres")).map(Path::of);
+    }
+
+    public Path getPastaDosDados() {
+        String programData = System.getenv("ProgramData");
+        return programData == null
+                ? Path.of(System.getProperty("user.home"), ".local", "share", "graphyte")
+                : Path.of(programData, "Graphyte");
     }
 
     public String getProvedor() {

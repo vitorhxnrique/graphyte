@@ -7,6 +7,7 @@ import bo.ObservadorDeWorker;
 import bo.PedidoBO;
 import bo.UsuarioBO;
 import bo.WorkerBO;
+import config.BancoPortatil;
 import config.ConexaoBanco;
 import config.Configuracao;
 import config.InicializadorBanco;
@@ -17,6 +18,7 @@ import dao.UsuarioDAO;
 import dao.WorkerDAO;
 import exception.DadosInvalidosException;
 import exception.GraphyteException;
+import exception.GraphyteJaAbertoException;
 import exception.PersistenciaException;
 import provedor.ProvedorIA;
 import provedor.ProvedorIAFactory;
@@ -37,19 +39,25 @@ import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentLinkedDeque;
 
 public class Main {
 
     public static void main(String[] args) {
         List<String> argumentos = new ArrayList<>(List.of(args));
         boolean semJanela = argumentos.remove("--terminal") || GraphicsEnvironment.isHeadless();
-        Path arquivoConfiguracao = Path.of(argumentos.isEmpty() ? "graphyte.properties" : argumentos.get(0));
+        Path arquivoConfiguracao = Path.of(argumentos.isEmpty()
+                ? System.getProperty("graphyte.config", "graphyte.properties") : argumentos.get(0));
+        Deque<Runnable> aoDesligar = new ConcurrentLinkedDeque<>();
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> aoDesligar.forEach(Runnable::run)));
         Tela tela = semJanela ? new TelaTerminal() : new TelaJanela();
         try {
             Configuracao configuracao = Configuracao.carregar(arquivoConfiguracao);
 
-            ConexaoBanco conexao = new ConexaoBanco(configuracao.getBancoUrl(), configuracao.getBancoUsuario(),
+            ConexaoBanco conexao = new ConexaoBanco(prepararBanco(configuracao, aoDesligar), configuracao.getBancoUsuario(),
                     configuracao.getBancoSenha());
             new InicializadorBanco(conexao).criarTabelas();
 
@@ -82,14 +90,14 @@ public class Main {
             ServidorWeb servidor = new ServidorWeb(porta, usuarioBO, pedidoBO, conversaBO, eventos);
             coordenador.iniciarMonitor(configuracao.getIntervaloMonitorSegundos());
             servidor.iniciar();
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                servidor.parar();
-                coordenador.encerrar();
-            }));
+            aoDesligar.addFirst(coordenador::encerrar);
+            aoDesligar.addFirst(servidor::parar);
 
             System.out.println("Provedor: " + provedor.getNome() + ", modelo: " + provedor.getModelo());
             tela.mostrarNoAr(enderecosDaRede(porta), new Servicos(administrador, usuarioBO, workerBO,
                     pedidoBO, modeloBO, coordenador, eventos));
+        } catch (GraphyteJaAbertoException e) {
+            tela.mostrarErro(e.getMessage());
         } catch (PersistenciaException e) {
             tela.mostrarErro("Problema com o banco de dados: " + e.getMessage()
                     + "\nConfira se o PostgreSQL está ligado e os dados em " + arquivoConfiguracao + ".");
@@ -102,6 +110,19 @@ public class Main {
         } catch (IOException e) {
             tela.mostrarErro("Não foi possível abrir o servidor web: " + e.getMessage());
         }
+    }
+
+    private static String prepararBanco(Configuracao configuracao, Deque<Runnable> aoDesligar)
+            throws PersistenciaException, GraphyteJaAbertoException {
+        Optional<Path> postgres = configuracao.getPastaDoPostgres();
+        if (postgres.isEmpty()) {
+            return configuracao.getBancoUrl();
+        }
+        BancoPortatil banco = new BancoPortatil(postgres.get(), configuracao.getPastaDosDados(),
+                configuracao.getBancoUsuario(), configuracao.getBancoSenha());
+        aoDesligar.addFirst(banco::desligar);
+        banco.ligar();
+        return banco.getUrl();
     }
 
     private static void prepararPrimeiroUso(Administrador administrador, Configuracao configuracao,
@@ -121,11 +142,11 @@ public class Main {
         List<String> enderecos = new ArrayList<>();
         try {
             for (NetworkInterface placa : NetworkInterface.networkInterfaces().toList()) {
-                if (!placa.isUp() || placa.isLoopback() || placa.getName().matches("(docker|br-|veth).*")) {
+                if (!placa.isUp() || placa.isLoopback() || placaVirtual(placa)) {
                     continue;
                 }
                 for (InetAddress endereco : placa.inetAddresses().toList()) {
-                    if (endereco instanceof Inet4Address) {
+                    if (endereco instanceof Inet4Address && !endereco.isLinkLocalAddress()) {
                         enderecos.add("http://" + endereco.getHostAddress() + ":" + porta);
                     }
                 }
@@ -135,5 +156,11 @@ public class Main {
         }
         enderecos.add("http://localhost:" + porta);
         return enderecos;
+    }
+
+    private static boolean placaVirtual(NetworkInterface placa) {
+        // No Windows, o nome que identifica a placa (Hyper-V, VirtualBox...) é o de exibição.
+        return placa.getName().matches("(docker|br-|veth).*")
+                || placa.getDisplayName().matches("(?i).*(hyper-v|virtualbox|vmware|wsl).*");
     }
 }
