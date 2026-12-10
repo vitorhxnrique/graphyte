@@ -3,6 +3,7 @@ package view;
 import bo.PedidoBO;
 import bo.UsuarioBO;
 import com.sun.net.httpserver.HttpExchange;
+import exception.ConversaNaoEncontradaException;
 import exception.DadosInvalidosException;
 import exception.GraphyteException;
 import exception.LimiteDePerguntasExcedidoException;
@@ -27,7 +28,7 @@ public class ManipuladorChat extends ManipuladorBase {
         this.eventos = eventos;
     }
 
-    private record Pergunta(String pergunta, boolean pensar) {
+    private record Pergunta(Long conversa, String pergunta, boolean pensar) {
     }
 
     @Override
@@ -35,8 +36,6 @@ public class ManipuladorChat extends ManipuladorBase {
         String rota = troca.getRequestMethod() + " " + troca.getRequestURI().getPath();
         switch (rota) {
             case "POST /api/perguntar" -> perguntar(troca);
-            case "GET /api/historico" -> responderJson(troca, 200,
-                    pedidoBO.historico(usuarioLogado(troca)).stream().map(ConversorJson::pedido).toList());
             default -> responderErro(troca, 404, "Rota não encontrada.");
         }
     }
@@ -51,7 +50,8 @@ public class ManipuladorChat extends ManipuladorBase {
         try (OutputStream saida = troca.getResponseBody()) {
             EnvioDeEventos envio = new EnvioDeEventos(saida, GSON);
             try {
-                Pedido pedido = pedidoBO.perguntar(usuario, dados.pergunta(), dados.pensar(), envio);
+                Pedido pedido = pedidoBO.perguntar(usuario, dados.conversa(), dados.pergunta(), dados.pensar(),
+                        envio);
                 double segundos = ConversorJson.segundos(pedido);
                 Map<String, Object> fim = new HashMap<>();
                 fim.put("tipo", "fim");
@@ -61,7 +61,7 @@ public class ManipuladorChat extends ManipuladorBase {
                 envio.enviar(fim);
                 eventos.registrar(usuario.getLogin() + " foi atendido(a) pelo " + pedido.getWorker().getNome()
                         + " em " + String.format(Locale.of("pt", "BR"), "%.1f", segundos) + " s.");
-            } catch (DadosInvalidosException | LimiteDePerguntasExcedidoException
+            } catch (ConversaNaoEncontradaException | DadosInvalidosException | LimiteDePerguntasExcedidoException
                      | NenhumWorkerDisponivelException e) {
                 envio.enviar(Map.of("tipo", "erro", "mensagem", e.getMessage()));
             } catch (PersistenciaException e) {

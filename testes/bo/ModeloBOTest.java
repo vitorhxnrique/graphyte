@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import vo.Administrador;
+import vo.Conversa;
 import vo.Pedido;
 import vo.SituacaoDosComputadores;
 import vo.Usuario;
@@ -79,7 +80,7 @@ class ModeloBOTest {
         bo.escolher(admin, "grande");
         aguardar(situacao -> situacao.workersOnline() == 1);
 
-        Pedido pedido = new Pedido("oi", new UsuarioComum("Ana", "ana", "hash"));
+        Pedido pedido = new Pedido("oi", new Conversa(new UsuarioComum("Ana", "ana", "hash"), "oi"));
         coordenador.atender(pedido, new OuvinteMudo());
 
         assertEquals("grande", provedor.getModelo());

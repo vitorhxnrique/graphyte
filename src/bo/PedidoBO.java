@@ -2,10 +2,12 @@ package bo;
 
 import dao.PedidoDAO;
 import exception.AcessoNegadoException;
+import exception.ConversaNaoEncontradaException;
 import exception.DadosInvalidosException;
 import exception.LimiteDePerguntasExcedidoException;
 import exception.NenhumWorkerDisponivelException;
 import exception.PersistenciaException;
+import vo.Conversa;
 import vo.Pedido;
 import vo.Usuario;
 
@@ -15,26 +17,32 @@ import java.util.List;
 import java.util.Map;
 
 public class PedidoBO {
-    public static final int TAMANHO_HISTORICO = 30;
+    public static final int QUANTIDADE_DE_RECENTES = 30;
 
     private final PedidoDAO pedidoDAO;
+    private final ConversaBO conversaBO;
     private final Coordenador coordenador;
     private final Map<Long, Integer> perguntasDoDia = new HashMap<>();
     private LocalDate diaDaContagem = LocalDate.now();
 
-    public PedidoBO(PedidoDAO pedidoDAO, Coordenador coordenador) {
+    public PedidoBO(PedidoDAO pedidoDAO, ConversaBO conversaBO, Coordenador coordenador) {
         this.pedidoDAO = pedidoDAO;
+        this.conversaBO = conversaBO;
         this.coordenador = coordenador;
     }
 
-    public Pedido perguntar(Usuario autor, String pergunta, boolean pensar, OuvinteDeResposta ouvinte)
-            throws DadosInvalidosException, LimiteDePerguntasExcedidoException, NenhumWorkerDisponivelException,
-            PersistenciaException {
-        Pedido pedido = new Pedido(pergunta, autor, pensar);
+    public Pedido perguntar(Usuario autor, Long conversaId, String pergunta, boolean pensar,
+                            OuvinteDeResposta ouvinte)
+            throws ConversaNaoEncontradaException, DadosInvalidosException, LimiteDePerguntasExcedidoException,
+            NenhumWorkerDisponivelException, PersistenciaException {
+        Conversa conversa = conversaBO.abrirOuCriar(autor, conversaId, pergunta);
+        Pedido pedido = new Pedido(pergunta, conversa, pensar, conversaBO.lembrar(conversa));
         reservarPergunta(autor);
         boolean respondido = false;
         try {
+            conversaBO.registrarUso(conversa);
             pedidoDAO.inserir(pedido);
+            ouvinte.conversaDefinida(conversa);
             coordenador.atender(pedido, ouvinte);
             respondido = true;
             pedidoDAO.atualizar(pedido);
@@ -58,7 +66,7 @@ public class PedidoBO {
         }
         Integer feitas = perguntasDoDia.get(usuario.getId());
         if (feitas == null) {
-            feitas = pedidoDAO.contarConcluidosNoDia(usuario.getId(), hoje);
+            feitas = pedidoDAO.contarRespondidosNoDia(usuario.getId(), hoje);
             perguntasDoDia.put(usuario.getId(), feitas);
         }
         return feitas;
@@ -72,13 +80,9 @@ public class PedidoBO {
         return coordenador.modeloSabePensar();
     }
 
-    public List<Pedido> historico(Usuario usuario) throws PersistenciaException {
-        return pedidoDAO.listarPorAutor(usuario.getId(), TAMANHO_HISTORICO);
-    }
-
     public List<Pedido> recentes(Usuario solicitante) throws AcessoNegadoException, PersistenciaException {
         Permissoes.exigirPainel(solicitante);
-        return pedidoDAO.listarRecentes(TAMANHO_HISTORICO);
+        return pedidoDAO.listarRecentes(QUANTIDADE_DE_RECENTES);
     }
 
     private synchronized void reservarPergunta(Usuario autor)

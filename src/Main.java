@@ -1,4 +1,5 @@
 import balanceamento.EstrategiaFactory;
+import bo.ConversaBO;
 import bo.Coordenador;
 import bo.DadosDeDemonstracao;
 import bo.ModeloBO;
@@ -9,6 +10,7 @@ import bo.WorkerBO;
 import config.ConexaoBanco;
 import config.Configuracao;
 import config.InicializadorBanco;
+import dao.ConversaDAO;
 import dao.PedidoDAO;
 import dao.PreferenciaDAO;
 import dao.UsuarioDAO;
@@ -67,7 +69,8 @@ public class Main {
             UsuarioBO usuarioBO = new UsuarioBO(usuarioDAO);
             WorkerBO workerBO = new WorkerBO(workerDAO, coordenador,
                     configuracao.getCapacidadePorWorker());
-            PedidoBO pedidoBO = new PedidoBO(pedidoDAO, coordenador);
+            ConversaBO conversaBO = new ConversaBO(new ConversaDAO(conexao), pedidoDAO);
+            PedidoBO pedidoBO = new PedidoBO(pedidoDAO, conversaBO, coordenador);
             ModeloBO modeloBO = new ModeloBO(new PreferenciaDAO(conexao), coordenador);
 
             Administrador administrador = Administrador.doPrograma();
@@ -76,7 +79,7 @@ public class Main {
             prepararPrimeiroUso(administrador, configuracao, usuarioBO, workerBO);
 
             int porta = configuracao.getPortaServidor();
-            ServidorWeb servidor = new ServidorWeb(porta, usuarioBO, pedidoBO, eventos);
+            ServidorWeb servidor = new ServidorWeb(porta, usuarioBO, pedidoBO, conversaBO, eventos);
             coordenador.iniciarMonitor(configuracao.getIntervaloMonitorSegundos());
             servidor.iniciar();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import vo.Administrador;
+import vo.Conversa;
 import vo.Pedido;
 import vo.StatusPedido;
 import vo.Usuario;
@@ -67,7 +68,7 @@ class CoordenadorTest {
     }
 
     private Pedido novoPedido() throws Exception {
-        Pedido pedido = new Pedido("pergunta", autor);
+        Pedido pedido = new Pedido("pergunta", new Conversa(autor, "pergunta"));
         pedido.setId(proximoId++);
         return pedido;
     }

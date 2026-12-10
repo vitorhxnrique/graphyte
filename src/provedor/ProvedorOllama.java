@@ -8,6 +8,7 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import exception.FalhaNoProvedorException;
+import vo.Mensagem;
 import vo.Worker;
 
 import java.io.BufferedReader;
@@ -20,6 +21,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -63,17 +65,15 @@ public class ProvedorOllama extends ProvedorIABase {
     }
 
     @Override
-    protected String gerarResposta(Worker worker, String pergunta, boolean pensar, Consumer<String> aoReceberTrecho)
-            throws FalhaNoProvedorException {
+    protected String gerarResposta(Worker worker, List<Mensagem> mensagens, boolean pensar,
+                                   Consumer<String> aoReceberTrecho) throws FalhaNoProvedorException {
         Map<String, Object> corpo = Map.of(
                 "model", getModelo(),
                 "stream", true,
                 "think", pensar && sabePensar(),
                 "keep_alive", "30m",
                 "options", Map.of("temperature", TEMPERATURA),
-                "messages", List.of(
-                        Map.of("role", "system", "content", promptSistema),
-                        Map.of("role", "user", "content", pergunta)));
+                "messages", montarMensagens(mensagens));
         HttpRequest requisicao = HttpRequest.newBuilder(URI.create(worker.getUrlBase() + "/api/chat"))
                 .timeout(tempoMaximoResposta)
                 .header("Content-Type", "application/json")
@@ -107,6 +107,16 @@ public class ProvedorOllama extends ProvedorIABase {
         } finally {
             vigia.cancel(false);
         }
+    }
+
+    private List<Map<String, String>> montarMensagens(List<Mensagem> mensagens) {
+        List<Map<String, String>> montadas = new ArrayList<>();
+        montadas.add(Map.of("role", "system", "content", promptSistema));
+        for (Mensagem mensagem : mensagens) {
+            String papel = mensagem.autor() == Mensagem.Autor.PESSOA ? "user" : "assistant";
+            montadas.add(Map.of("role", papel, "content", mensagem.texto()));
+        }
+        return montadas;
     }
 
     private static void interromperSeCaiu(Worker worker, CompletableFuture<HttpResponse<InputStream>> envio,

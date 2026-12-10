@@ -3,6 +3,8 @@ package vo;
 import exception.DadosInvalidosException;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Pedido extends Entidade {
     public static final int TAMANHO_MAXIMO_PERGUNTA = 4000;
@@ -10,7 +12,9 @@ public class Pedido extends Entidade {
     private final String pergunta;
     private final Usuario autor;
     private final LocalDateTime criadoEm;
+    private final Conversa conversa;
     private final boolean comPensamento;
+    private final List<Mensagem> memoria;
 
     private StatusPedido status;
     private Worker worker;
@@ -19,23 +23,28 @@ public class Pedido extends Entidade {
     private LocalDateTime iniciadoEm;
     private LocalDateTime concluidoEm;
 
-    public Pedido(String pergunta, Usuario autor) throws DadosInvalidosException {
-        this(pergunta, autor, false);
+    public Pedido(String pergunta, Conversa conversa) throws DadosInvalidosException {
+        this(pergunta, conversa, false, List.of());
     }
 
-    public Pedido(String pergunta, Usuario autor, boolean comPensamento) throws DadosInvalidosException {
+    public Pedido(String pergunta, Conversa conversa, boolean comPensamento, List<Mensagem> memoria)
+            throws DadosInvalidosException {
         this.pergunta = exigirTexto(pergunta, "pergunta", TAMANHO_MAXIMO_PERGUNTA);
-        this.autor = exigirNaoNulo(autor, "autor");
+        this.conversa = exigirNaoNulo(conversa, "conversa");
+        this.autor = conversa.getDono();
         this.comPensamento = comPensamento;
+        this.memoria = List.copyOf(memoria);
         this.criadoEm = LocalDateTime.now();
         this.status = StatusPedido.AGUARDANDO;
     }
 
-    public Pedido(Long id, String pergunta, Usuario autor, LocalDateTime criadoEm, StatusPedido status,
+    public Pedido(Long id, String pergunta, Usuario autor, Conversa conversa, LocalDateTime criadoEm, StatusPedido status,
                   Worker worker, String resposta, String mensagemErro,
                   LocalDateTime iniciadoEm, LocalDateTime concluidoEm) throws DadosInvalidosException {
         setId(id);
         this.comPensamento = false;
+        this.memoria = List.of();
+        this.conversa = conversa;
         this.pergunta = exigirTexto(pergunta, "pergunta", TAMANHO_MAXIMO_PERGUNTA);
         this.autor = exigirNaoNulo(autor, "autor");
         this.criadoEm = exigirNaoNulo(criadoEm, "criado em");
@@ -94,6 +103,16 @@ public class Pedido extends Entidade {
 
     public Usuario getAutor() {
         return autor;
+    }
+
+    public Conversa getConversa() {
+        return conversa;
+    }
+
+    public List<Mensagem> getMensagens() {
+        List<Mensagem> mensagens = new ArrayList<>(memoria);
+        mensagens.add(new Mensagem(Mensagem.Autor.PESSOA, pergunta));
+        return mensagens;
     }
 
     public boolean isComPensamento() {

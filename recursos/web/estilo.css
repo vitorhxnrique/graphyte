@@ -91,6 +91,7 @@ input:focus, textarea:focus {
   border-color: var(--texto);
   box-shadow: 0 0 0 .5px var(--texto);
 }
+.linha button:focus-visible { outline-offset: -2px; }
 button:focus-visible, .segmentos input:focus-visible + span { outline: 2px solid var(--azul); outline-offset: 2px; }
 
 .logo {
@@ -140,7 +141,41 @@ button:focus-visible, .segmentos input:focus-visible + span { outline: 2px solid
   stroke-linejoin: round;
 }
 .lateral button.item:hover { background: var(--botao-sobre); }
-.lateral .item.ativo { background: var(--destaque); color: var(--texto-destaque); }
+.lateral .item.ativo, .lateral button.item.ativo:hover { background: var(--destaque); color: var(--texto-destaque); }
+
+.painel {
+  display: none;
+  flex: none;
+  flex-direction: column;
+  width: 250px;
+  padding: 16px 10px;
+  background: var(--fundo);
+  border-right: 1px solid var(--contorno);
+}
+.painel.aberto { display: flex; }
+.painel h2 { margin: 0 8px 12px; font-size: 17px; font-weight: 500; }
+.lista { flex: 1; min-height: 0; overflow-y: auto; }
+.lista .vazia { margin: 0 8px; font-size: 12.5px; line-height: 1.5; color: var(--cinza); }
+.linha { display: flex; align-items: center; margin-bottom: 2px; border-radius: var(--raio); }
+.linha:hover { background: var(--botao); }
+.linha.ativa { background: var(--destaque); color: var(--texto-destaque); }
+.linha button, .linha button:hover { background: transparent; box-shadow: none; color: inherit; font-size: 13.5px; font-weight: 400; }
+.linha .abrir { flex: 1; min-width: 0; padding: 10px 0 10px 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha .apagar { flex: none; padding: 6px 12px; font-size: 18px; opacity: .45; }
+.linha .apagar:hover { font-size: 18px; opacity: 1; }
+
+dialog {
+  width: calc(100% - 32px);
+  max-width: 380px;
+  padding: 20px;
+  border: 1.5px solid var(--borda-campo);
+  border-radius: 16px;
+  background: var(--fundo);
+  color: var(--texto);
+}
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog p { margin: 0 0 18px; line-height: 1.5; overflow-wrap: anywhere; }
+dialog .acoes { justify-content: flex-end; }
 
 .palco {
   flex: 1;
@@ -220,8 +255,10 @@ button:focus-visible, .segmentos input:focus-visible + span { outline: 2px solid
   .pagina { flex-direction: column-reverse; }
   .lateral { width: 100%; flex-direction: row; justify-content: center; gap: 6px; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
   .lateral .logo, .lateral .espaco { display: none; }
-  .lateral .item { width: 92px; padding: 7px 2px; gap: 4px; }
+  .lateral .item { width: 88px; padding: 7px 2px; gap: 4px; }
   .palco { min-height: 0; border-radius: 0 0 22px 22px; }
+  .painel { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 0 0 22px 22px; }
+  .painel.aberto + .palco { display: none; }
   .compositor { padding: 0 12px 12px; }
   .palco.inicio .compositor { padding-bottom: 40px; }
 }

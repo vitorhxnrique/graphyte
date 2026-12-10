@@ -2,6 +2,7 @@ package view;
 
 import bo.OuvinteDeResposta;
 import com.google.gson.Gson;
+import vo.Conversa;
 import vo.Worker;
 
 import java.io.IOException;
@@ -18,6 +19,11 @@ class EnvioDeEventos implements OuvinteDeResposta {
     EnvioDeEventos(OutputStream saida, Gson gson) {
         this.saida = saida;
         this.gson = gson;
+    }
+
+    @Override
+    public void conversaDefinida(Conversa conversa) {
+        enviar(Map.of("tipo", "conversa", "id", conversa.getId()));
     }
 
     @Override

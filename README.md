@@ -28,11 +28,19 @@ O Graphyte tem duas partes:
 
 3. Para desligar, clique em **Desligar**. O site sai do ar para todos.
 
+### Conversas
+
+Cada pessoa pode ter várias conversas no site, e a IA lembra do que já foi dito em cada uma. Para mudar de assunto,
+clique em **nova**: a IA responde melhor quando os assuntos não se misturam.
+
+A IA lembra só das últimas 10 perguntas, ou menos se forem muito longas. Apagar uma conversa não devolve as perguntas
+do dia.
+
 ## Tipos de usuário
 
 | Tipo | Onde usa | O que pode fazer |
 |---|---|---|
-| **Comum** | No site | Fazer até 20 perguntas por dia e ver as próprias perguntas |
+| **Comum** | No site | Fazer até 20 perguntas por dia e ver as próprias conversas |
 | **Avançado** | No site | O mesmo, com até 100 perguntas por dia |
 | **Administrador** | No programa | Cadastrar computadores e usuários e ver as perguntas de todos |
 
@@ -110,9 +118,9 @@ View (view/)  →  BO (bo/)  →  DAO (dao/)  →  PostgreSQL
 - **view/**: o site (login e chat). **view/janela/**: o programa, que usa a biblioteca FlatLaf na aparência.
 - **bo/**: regras de negócio e o `Coordenador`, que cuida da fila e escolhe o PC.
 - **dao/**: acesso ao banco.
-- **vo/**: dados que passam entre as camadas (`Usuario`, `Worker`, `Pedido`, `Preferencia`).
+- **vo/**: dados que passam entre as camadas (`Usuario`, `Worker`, `Conversa`, `Pedido`, `Preferencia`).
 - **Padrões de projeto**: Strategy, Factory, Observer e Template Method.
 
-Para rodar os 53 testes do BO e do DAO: `mvn test`. As configurações ficam em `graphyte.properties`.
+Para rodar os 67 testes do BO e do DAO: `mvn test`. As configurações ficam em `graphyte.properties`.
 
 ![Diagrama de classes](docs/diagrama-classes.png)

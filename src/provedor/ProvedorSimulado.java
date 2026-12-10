@@ -1,8 +1,10 @@
 package provedor;
 
 import exception.FalhaNoProvedorException;
+import vo.Mensagem;
 import vo.Worker;
 
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
@@ -16,15 +18,15 @@ public class ProvedorSimulado extends ProvedorIABase {
     }
 
     @Override
-    protected String gerarResposta(Worker worker, String pergunta, boolean pensar, Consumer<String> aoReceberTrecho)
-            throws FalhaNoProvedorException {
+    protected String gerarResposta(Worker worker, List<Mensagem> mensagens, boolean pensar,
+                                   Consumer<String> aoReceberTrecho) throws FalhaNoProvedorException {
         if (hostsComFalha.contains(worker.getHost())) {
             esperar(500);
             throw new FalhaNoProvedorException(worker.getNome() + " não respondeu (falha simulada).");
         }
         String resposta = "Esta é uma resposta simulada do " + worker.getNome()
                 + ". Com o Ollama ligado, o modelo " + getModelo() + " responderia à sua pergunta: \""
-                + pergunta + "\"";
+                + mensagens.getLast().texto() + "\"";
         String[] palavras = resposta.split("(?<= )");
         long pausa = Math.max(20, ThreadLocalRandom.current().nextLong(1500, 2500) / palavras.length);
         for (String palavra : palavras) {

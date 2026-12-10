@@ -13,16 +13,24 @@
 <div class="pagina">
   <nav class="lateral">
     <i class="logo pequena"></i>
-    <div class="item ativo">
+    <button class="item" id="nova">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      nova
+    </button>
+    <button class="item" id="conversas">
       <svg viewBox="0 0 24 24"><path d="M8 9h8M8 13h5M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"/></svg>
-      perguntar
-    </div>
+      conversas
+    </button>
     <div class="espaco"></div>
     <button class="item" id="sair">
       <svg viewBox="0 0 24 24"><path d="M14 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-2M9 12h12M18 15l3-3-3-3"/></svg>
       sair
     </button>
   </nav>
+  <aside class="painel" id="painel">
+    <h2>conversas</h2>
+    <div class="lista" id="lista"></div>
+  </aside>
   <main class="palco inicio" id="palco">
     <div class="modelo" id="modelo"></div>
     <div id="mensagens"><div class="conversa" id="conversa"></div></div>
@@ -40,6 +48,15 @@
     </form>
   </main>
 </div>
+<dialog id="dialogo">
+  <form method="dialog">
+    <p id="textoDialogo"></p>
+    <div class="acoes">
+      <button value="cancelar">cancelar</button>
+      <button value="apagar" class="principal">apagar</button>
+    </div>
+  </form>
+</dialog>
 <script src="/comum.js"></script>
 <script>
   const mensagens = document.getElementById("mensagens");
@@ -49,7 +66,14 @@
   const palco = document.getElementById("palco");
   const conversa = document.getElementById("conversa");
   const nota = document.getElementById("nota");
+  const painel = document.getElementById("painel");
+  const lista = document.getElementById("lista");
+  const dialogo = document.getElementById("dialogo");
+  const celular = window.matchMedia("(max-width: 640px)");
+  const temMouse = window.matchMedia("(pointer: fine)");
   let usuario;
+  let vista = { id: null };
+  let andamento = null;
 
   function atualizarInfo() {
     if (!usuario) return;
@@ -90,7 +114,9 @@
 
   function balaoPergunta(texto) {
     palco.classList.remove("inicio");
-    conversa.append(elemento("div", { classe: "msg eu", texto }));
+    const balao = elemento("div", { classe: "msg eu", texto });
+    conversa.append(balao);
+    return balao;
   }
 
   function balaoResposta() {
@@ -105,29 +131,103 @@
     return valor.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " s";
   }
 
+  function mostrarPedido(pedido) {
+    balaoPergunta(pedido.pergunta);
+    const { balao, texto, rodape } = balaoResposta();
+    if (pedido.status === "CONCLUIDO") {
+      texto.innerHTML = formatarResposta(pedido.resposta);
+      rodape.textContent = (pedido.worker ?? "PC removido") + " · " + pedido.criadoEm;
+    } else if (pedido.status === "ERRO") {
+      balao.className = "msg erro";
+      texto.textContent = pedido.erro || "Pergunta não respondida.";
+    } else {
+      rodape.textContent = "ainda sem resposta: abra a conversa de novo daqui a pouco";
+    }
+  }
+
+  function mostrarPainel(aberto) {
+    painel.classList.toggle("aberto", aberto);
+    document.getElementById("conversas").classList.toggle("ativo", aberto);
+  }
+
+  function irPara(id) {
+    if (celular.matches) mostrarPainel(false);
+    if (id === null && location.hash === "") abrirDoEndereco();
+    else location.hash = id ?? "";
+  }
+
+  async function abrirDoEndereco() {
+    const id = Number(location.hash.slice(1)) || null;
+    const minha = vista = { id };
+    const viva = id !== null && andamento?.vista.id === id ? andamento : null;
+    if (viva) viva.vista = minha;
+    conversa.replaceChildren();
+    palco.classList.toggle("inicio", id === null);
+    marcarAtiva();
+    if (temMouse.matches) campo.focus();
+    if (id === null) return;
+    try {
+      const pedidos = await api("/api/conversas/" + id);
+      if (minha !== vista) return;
+      if (viva) pedidos.pop();
+      pedidos.forEach(mostrarPedido);
+      if (viva) conversa.append(...viva.baloes);
+      rolar();
+    } catch (e) {
+      if (minha !== vista) return;
+      irPara(null);
+      avisar(e.message);
+    }
+  }
+
+  function marcarAtiva() {
+    for (const linha of lista.querySelectorAll(".linha")) {
+      linha.classList.toggle("ativa", linha.dataset.id === String(vista.id));
+    }
+  }
+
+  async function carregarLista() {
+    const conversas = await api("/api/conversas");
+    lista.replaceChildren(...conversas.map((item) => elemento("div", { classe: "linha", "data-id": item.id },
+      elemento("button", { classe: "abrir", texto: item.titulo, title: item.titulo, aoClick: () => irPara(item.id) }),
+      elemento("button", { classe: "apagar", texto: "×", title: "apagar", "aria-label": "apagar " + item.titulo,
+        aoClick: () => confirmarApagar(item) }))));
+    if (conversas.length === 0) {
+      lista.append(elemento("p", { classe: "vazia", texto: "suas conversas aparecem aqui" }));
+    }
+    marcarAtiva();
+  }
+
+  function confirmarApagar(item) {
+    document.getElementById("textoDialogo").textContent = "apagar a conversa “" + item.titulo + "”?";
+    dialogo.returnValue = "";
+    dialogo.onclose = async () => {
+      if (dialogo.returnValue !== "apagar") return;
+      try {
+        await api("/api/conversas/" + item.id, "DELETE");
+        if (vista.id === item.id) irPara(null);
+        await carregarLista();
+      } catch (e) {
+        avisar(e.message);
+      }
+    };
+    dialogo.showModal();
+  }
+
   async function carregar() {
     usuario = await api("/api/eu");
     atualizarInfo();
     atualizarModelo();
-    const historico = await api("/api/historico");
-    for (const pedido of historico.reverse()) {
-      balaoPergunta(pedido.pergunta);
-      const { balao, texto, rodape } = balaoResposta();
-      if (pedido.status === "CONCLUIDO") {
-        texto.innerHTML = formatarResposta(pedido.resposta);
-        rodape.textContent = pedido.worker + " · " + pedido.criadoEm;
-      } else {
-        balao.className = "msg erro";
-        texto.textContent = pedido.erro || "Pergunta não respondida.";
-      }
-    }
-    rolar();
-    campo.focus();
+    mostrarPainel(!celular.matches);
+    await carregarLista();
+    await abrirDoEndereco();
   }
 
   async function perguntar(pergunta) {
-    balaoPergunta(pergunta);
+    const minhaPergunta = balaoPergunta(pergunta);
     const { balao, texto, rodape } = balaoResposta();
+    const meu = andamento = { vista, baloes: [minhaPergunta, balao] };
+    const naTela = () => meu.vista === vista;
     texto.classList.add("digitando");
     rodape.textContent = "aguardando um computador livre…";
     rolar();
@@ -143,7 +243,11 @@
     }
 
     function tratar(evento) {
-      if (evento.tipo === "worker") {
+      if (evento.tipo === "conversa") {
+        meu.vista.id = evento.id;
+        if (naTela()) history.replaceState(null, "", "#" + evento.id);
+        carregarLista().catch((e) => avisar(e.message));
+      } else if (evento.tipo === "worker") {
         conteudo = "";
         texto.innerHTML = "";
         nomeDoPc = evento.nome;
@@ -152,7 +256,7 @@
         if (conteudo === "") rodape.textContent = nomeDoPc + " está respondendo…";
         conteudo += evento.texto;
         texto.innerHTML = formatarResposta(conteudo);
-        rolar();
+        if (naTela()) rolar();
       } else if (evento.tipo === "fim") {
         texto.classList.remove("digitando");
         rodape.textContent = evento.worker + " · " + segundos(evento.segundos);
@@ -167,7 +271,7 @@
       const resposta = await fetch("/api/perguntar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pergunta, pensar: vaiPensar })
+        body: JSON.stringify({ conversa: vista.id, pergunta, pensar: vaiPensar })
       });
       if (resposta.status === 401) {
         location.href = "/";
@@ -195,13 +299,18 @@
     } catch (e) {
       mostrarErro(e.message === "Failed to fetch" ? "Sem conexão com o coordenador." : e.message);
     }
-    rolar();
+    andamento = null;
+    if (naTela()) rolar();
   }
 
   document.getElementById("formulario").addEventListener("submit", async (evento) => {
     evento.preventDefault();
     const pergunta = campo.value.trim();
-    if (!pergunta || botao.disabled) return;
+    if (!pergunta) return;
+    if (andamento) {
+      avisar("espere a outra resposta terminar");
+      return;
+    }
     campo.value = "";
     ajustarAltura();
     botao.disabled = true;
@@ -209,7 +318,7 @@
       await perguntar(pergunta);
     } finally {
       botao.disabled = false;
-      campo.focus();
+      if (temMouse.matches) campo.focus();
     }
   });
 
@@ -220,13 +329,20 @@
   });
 
   campo.addEventListener("keydown", (evento) => {
-    if (evento.key === "Enter" && !evento.shiftKey && window.matchMedia("(pointer: fine)").matches) {
+    if (evento.key === "Enter" && !evento.shiftKey && temMouse.matches) {
       evento.preventDefault();
       document.getElementById("formulario").requestSubmit();
     }
   });
 
   document.getElementById("sair").addEventListener("click", sair);
+  document.getElementById("nova").addEventListener("click", () => {
+    irPara(null);
+    campo.focus();
+  });
+  document.getElementById("conversas").addEventListener("click", () =>
+    mostrarPainel(!painel.classList.contains("aberto")));
+  window.addEventListener("hashchange", abrirDoEndereco);
   setInterval(verificarModelo, 5000);
   carregar().catch((e) => avisar(e.message));
 </script>

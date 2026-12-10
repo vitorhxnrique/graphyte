@@ -45,3 +45,33 @@ CREATE TABLE IF NOT EXISTS preferencias (
     chave VARCHAR(50) NOT NULL UNIQUE,
     valor VARCHAR(255) NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS conversas (
+    id BIGSERIAL PRIMARY KEY,
+    titulo VARCHAR(60) NOT NULL,
+    dono_id BIGINT NOT NULL REFERENCES usuarios (id) ON DELETE CASCADE,
+    atualizada_em TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_conversas_dono ON conversas (dono_id, atualizada_em);
+
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS conversa_id BIGINT REFERENCES conversas (id) ON DELETE CASCADE;
+
+CREATE INDEX IF NOT EXISTS idx_pedidos_conversa ON pedidos (conversa_id);
+
+INSERT INTO conversas (titulo, dono_id, atualizada_em)
+SELECT 'perguntas antigas', autor_id, MAX(criado_em)
+FROM pedidos
+WHERE conversa_id IS NULL AND status <> 'APAGADO'
+GROUP BY autor_id;
+
+UPDATE pedidos
+SET conversa_id = (
+    SELECT MAX(c.id) FROM conversas c
+    WHERE c.dono_id = pedidos.autor_id AND c.titulo = 'perguntas antigas'
+)
+WHERE conversa_id IS NULL AND status <> 'APAGADO';
+
+UPDATE pedidos
+SET status = 'ERRO', mensagem_erro = 'O Graphyte foi desligado antes de responder.'
+WHERE status IN ('AGUARDANDO', 'EM_ANDAMENTO');

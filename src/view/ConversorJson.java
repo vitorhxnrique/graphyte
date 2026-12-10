@@ -1,5 +1,6 @@
 package view;
 
+import vo.Conversa;
 import vo.Pedido;
 import vo.Usuario;
 
@@ -21,6 +22,13 @@ final class ConversorJson {
         json.put("login", usuario.getLogin());
         json.put("tipo", usuario.getTipo().name());
         json.put("limiteDiario", usuario.getLimiteDiario() == Usuario.SEM_LIMITE ? null : usuario.getLimiteDiario());
+        return json;
+    }
+
+    static Map<String, Object> conversa(Conversa conversa) {
+        Map<String, Object> json = new LinkedHashMap<>();
+        json.put("id", conversa.getId());
+        json.put("titulo", conversa.getTitulo());
         return json;
     }
 

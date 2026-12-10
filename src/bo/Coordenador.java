@@ -59,7 +59,7 @@ public class Coordenador {
             try {
                 pedido.iniciar(worker);
                 ouvinte.atendimentoIniciado(worker);
-                pedido.concluir(provedor.responder(worker, pedido.getPergunta(), pedido.isComPensamento(),
+                pedido.concluir(provedor.responder(worker, pedido.getMensagens(), pedido.isComPensamento(),
                         ouvinte::trechoRecebido));
                 return;
             } catch (FalhaNoProvedorException e) {

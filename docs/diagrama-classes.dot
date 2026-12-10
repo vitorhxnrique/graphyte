@@ -11,15 +11,16 @@ digraph Graphyte {
     Administrador [label="{Administrador|sem limite\l}"];
     Preferencia [label="{Preferencia|- chave\l- valor\l}"];
     Worker [label="{Worker|- host, porta\l- capacidadeMaxima\l- ativo, online\l- pedidosAtivos\l|+ iniciarAtendimento()\l+ finalizarAtendimento()\l+ marcarOffline()\l}"];
-    Pedido [label="{Pedido|- pergunta, resposta\l- autor: Usuario\l- worker: Worker\l- status\l|+ iniciar()\l+ concluir()\l+ devolverParaFila()\l}"];
+    Conversa [label="{Conversa|- dono: Usuario\l- titulo\l|+ pertenceA()\l+ registrarUso()\l}"];
+    Pedido [label="{Pedido|- pergunta, resposta\l- autor: Usuario\l- conversa: Conversa\l- worker: Worker\l- status\l|+ iniciar()\l+ concluir()\l+ devolverParaFila()\l}"];
   }
   subgraph cluster_dao { label="DAO (banco)"; style=filled; color="#e6f4ea";
     Dao [label="{«interface»\nDao\<T, ID\>|+ inserir()\l+ buscarPorId()\l+ listarTodos()\l+ atualizar()\l+ remover()\l}"];
     DaoJdbc [label="{«abstract»\nDaoJdbc\<T\>|# mapear()*\l# getConsultaBase()*\l}"];
-    UsuarioDAO; PreferenciaDAO; WorkerDAO; PedidoDAO;
+    UsuarioDAO; PreferenciaDAO; WorkerDAO; PedidoDAO; ConversaDAO;
   }
   subgraph cluster_bo { label="BO (regras de negócio)"; style=filled; color="#fef7e0";
-    UsuarioBO; ModeloBO; WorkerBO; PedidoBO;
+    UsuarioBO; ModeloBO; WorkerBO; PedidoBO; ConversaBO;
     Coordenador [label="{Coordenador|- workers: List\<Worker\>\l- fila: Queue\<Pedido\>\l- motivosOffline: Map\l- observadores: List\l|+ atender()\l+ iniciarMonitor()\l}"];
     ObservadorDeWorker [label="{«interface»\nObservadorDeWorker\n(Observer)|+ workerFicouOnline()\l+ workerFicouOffline()\l}"];
   }
@@ -35,7 +36,7 @@ digraph Graphyte {
   subgraph cluster_view { label="View (site e programa)"; style=filled; color="#eeeeee";
     ServidorWeb;
     ManipuladorBase [label="{«abstract»\nManipuladorBase|# tratar()*\l}"];
-    ManipuladorSessao; ManipuladorChat; RegistroDeEventos;
+    ManipuladorSessao; ManipuladorChat; ManipuladorConversas; RegistroDeEventos;
     Tela [label="{«interface»\nTela|+ mostrarNoAr()\l+ mostrarErro()\l}"];
     TelaJanela; TelaTerminal;
     Aba [label="{«abstract»\nAba|+ atualizar()\l# carregar()*\l}"];
@@ -45,11 +46,11 @@ digraph Graphyte {
   }
 
   edge [dir=back, arrowtail=empty, style=solid];
-  Entidade -> {Usuario Preferencia Worker Pedido};
+  Entidade -> {Usuario Preferencia Worker Pedido Conversa};
   Usuario -> {UsuarioComum UsuarioAvancado Administrador};
-  DaoJdbc -> {UsuarioDAO PreferenciaDAO WorkerDAO PedidoDAO};
+  DaoJdbc -> {UsuarioDAO PreferenciaDAO WorkerDAO PedidoDAO ConversaDAO};
   ProvedorIABase -> {ProvedorOllama ProvedorSimulado};
-  ManipuladorBase -> {ManipuladorSessao ManipuladorChat};
+  ManipuladorBase -> {ManipuladorSessao ManipuladorChat ManipuladorConversas};
   Aba -> {AbaInicio AbaTabela};
   AbaTabela -> {AbaPerguntas AbaCadastro};
   AbaCadastro -> {AbaComputadores AbaUsuarios};
@@ -65,6 +66,7 @@ digraph Graphyte {
   AbaUsuarios -> UsuarioBO; AbaInicio -> ModeloBO; AbaComputadores -> WorkerBO; AbaPerguntas -> PedidoBO;
   ManipuladorSessao -> UsuarioBO; ManipuladorChat -> PedidoBO; AbaInicio -> Coordenador;
   UsuarioBO -> UsuarioDAO; ModeloBO -> PreferenciaDAO; ModeloBO -> Coordenador; WorkerBO -> WorkerDAO; PedidoBO -> PedidoDAO;
+  ManipuladorConversas -> ConversaBO; PedidoBO -> ConversaBO; ConversaBO -> ConversaDAO; ConversaBO -> PedidoDAO;
   PedidoBO -> Coordenador; WorkerBO -> Coordenador;
   Coordenador -> Estrategia; Coordenador -> ProvedorIA; Coordenador -> ObservadorDeWorker;
 }

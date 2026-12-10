@@ -7,5 +7,7 @@ public enum StatusPedido {
 
     CONCLUIDO,
 
-    ERRO
+    ERRO,
+
+    APAGADO
 }

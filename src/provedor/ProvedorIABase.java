@@ -1,8 +1,10 @@
 package provedor;
 
 import exception.FalhaNoProvedorException;
+import vo.Mensagem;
 import vo.Worker;
 
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -18,11 +20,11 @@ public abstract class ProvedorIABase implements ProvedorIA {
     }
 
     @Override
-    public final String responder(Worker worker, String pergunta, boolean pensar, Consumer<String> aoReceberTrecho)
-            throws FalhaNoProvedorException {
+    public final String responder(Worker worker, List<Mensagem> mensagens, boolean pensar,
+                                  Consumer<String> aoReceberTrecho) throws FalhaNoProvedorException {
         long inicio = System.currentTimeMillis();
         try {
-            String resposta = gerarResposta(worker, pergunta, pensar, aoReceberTrecho);
+            String resposta = gerarResposta(worker, mensagens, pensar, aoReceberTrecho);
             totalRespostas.incrementAndGet();
             tempoTotalMilissegundos.addAndGet(System.currentTimeMillis() - inicio);
             return resposta;
@@ -32,8 +34,8 @@ public abstract class ProvedorIABase implements ProvedorIA {
         }
     }
 
-    protected abstract String gerarResposta(Worker worker, String pergunta, boolean pensar, Consumer<String> aoReceberTrecho)
-            throws FalhaNoProvedorException;
+    protected abstract String gerarResposta(Worker worker, List<Mensagem> mensagens, boolean pensar,
+                                            Consumer<String> aoReceberTrecho) throws FalhaNoProvedorException;
 
     @Override
     public String getModelo() {

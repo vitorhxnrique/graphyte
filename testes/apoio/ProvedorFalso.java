@@ -2,6 +2,7 @@ package apoio;
 
 import exception.FalhaNoProvedorException;
 import provedor.ProvedorIABase;
+import vo.Mensagem;
 import vo.Worker;
 
 import java.util.Collections;
@@ -19,6 +20,7 @@ public class ProvedorFalso extends ProvedorIABase {
     private final Map<String, Set<String>> modelosPorHost = new ConcurrentHashMap<>();
     private final List<String> atendimentos = new CopyOnWriteArrayList<>();
     private final List<Boolean> pensamentos = new CopyOnWriteArrayList<>();
+    private volatile List<Mensagem> ultimasMensagens = List.of();
     private volatile CountDownLatch espera = new CountDownLatch(0);
 
     public ProvedorFalso() {
@@ -41,6 +43,10 @@ public class ProvedorFalso extends ProvedorIABase {
         espera.countDown();
     }
 
+    public List<Mensagem> getUltimasMensagens() {
+        return ultimasMensagens;
+    }
+
     public List<Boolean> getPensamentos() {
         return pensamentos;
     }
@@ -50,10 +56,11 @@ public class ProvedorFalso extends ProvedorIABase {
     }
 
     @Override
-    protected String gerarResposta(Worker worker, String pergunta, boolean pensar, Consumer<String> aoReceberTrecho)
-            throws FalhaNoProvedorException {
+    protected String gerarResposta(Worker worker, List<Mensagem> mensagens, boolean pensar,
+                                   Consumer<String> aoReceberTrecho) throws FalhaNoProvedorException {
         atendimentos.add(worker.getNome());
         pensamentos.add(pensar);
+        ultimasMensagens = List.copyOf(mensagens);
         try {
             espera.await();
         } catch (InterruptedException e) {
@@ -63,7 +70,7 @@ public class ProvedorFalso extends ProvedorIABase {
         if (hostsQuebrados.contains(worker.getHost())) {
             throw new FalhaNoProvedorException(worker.getNome() + " quebrou");
         }
-        String resposta = "resposta para: " + pergunta;
+        String resposta = "resposta para: " + mensagens.getLast().texto();
         aoReceberTrecho.accept(resposta);
         return resposta;
     }
