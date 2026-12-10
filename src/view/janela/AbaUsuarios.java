@@ -1,5 +1,6 @@
 package view.janela;
 
+import bo.UsuarioBO;
 import exception.GraphyteException;
 import view.Servicos;
 import vo.TipoUsuario;
@@ -40,7 +41,7 @@ public class AbaUsuarios extends AbaCadastro<Usuario> {
                 criarOpcao(TipoUsuario.AVANCADO, UsuarioAvancado.LIMITE_DIARIO)));
         JTextField nome = formulario.texto("Nome completo", "");
         JTextField login = formulario.texto("Login", "");
-        JPasswordField senha = formulario.senha("Senha (pelo menos 6 caracteres)");
+        JPasswordField senha = formulario.senha("Senha (pelo menos " + UsuarioBO.TAMANHO_MINIMO_SENHA + " caracteres)");
         formulario.abrir(() -> servicos.usuarios().cadastrar(servicos.administrador(),
                 Formulario.escolhido(tipo).name(), nome.getText(), login.getText(),
                 new String(senha.getPassword())));

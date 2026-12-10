@@ -107,8 +107,7 @@ public class Main {
         }
         boolean simulado = configuracao.getProvedor().equals("simulado");
         new DadosDeDemonstracao(usuarioBO, workerBO).criar(administrador, simulado);
-        System.out.println("Primeiro uso: criados os usuários 'ana', 'caio' e 'bruno', com a senha '"
-                + DadosDeDemonstracao.SENHA_PADRAO + "'.");
+        System.out.println("Primeiro uso: criados os usuários 'user1', 'user2' e 'user3'. A senha é igual ao login.");
     }
 
     private static List<String> enderecosDaRede(int porta) {

@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 public class UsuarioBO {
-    public static final int TAMANHO_MINIMO_SENHA = 6;
+    public static final int TAMANHO_MINIMO_SENHA = 5;
 
     private final UsuarioDAO usuarioDAO;
 

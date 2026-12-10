@@ -17,9 +17,9 @@ O Graphyte tem duas partes:
 
 | Login   | Senha    | Tipo     | Perguntas por dia |
 |---------|----------|----------|-------------------|
-| `ana`   | `123456` | Comum    | 20                |
-| `caio`  | `123456` | Comum    | 20                |
-| `bruno` | `123456` | Avançado | 100               |
+| `user1` | `user1`  | Comum    | 20                |
+| `user2` | `user2`  | Comum    | 20                |
+| `user3` | `user3`  | Avançado | 100               |
 
 3. Para desligar, clique em **Desligar**. O site sai do ar para todos.
 
