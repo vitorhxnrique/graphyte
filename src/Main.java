@@ -1,6 +1,7 @@
 import balanceamento.EstrategiaFactory;
 import bo.Coordenador;
 import bo.DadosDeDemonstracao;
+import bo.ModeloBO;
 import bo.ObservadorDeWorker;
 import bo.PedidoBO;
 import bo.UsuarioBO;
@@ -9,6 +10,7 @@ import config.ConexaoBanco;
 import config.Configuracao;
 import config.InicializadorBanco;
 import dao.PedidoDAO;
+import dao.PreferenciaDAO;
 import dao.UsuarioDAO;
 import dao.WorkerDAO;
 import exception.DadosInvalidosException;
@@ -66,8 +68,10 @@ public class Main {
             WorkerBO workerBO = new WorkerBO(workerDAO, coordenador,
                     configuracao.getCapacidadePorWorker());
             PedidoBO pedidoBO = new PedidoBO(pedidoDAO, coordenador);
+            ModeloBO modeloBO = new ModeloBO(new PreferenciaDAO(conexao), coordenador);
 
             Administrador administrador = Administrador.doPrograma();
+            modeloBO.carregarSalvo();
             workerBO.carregarNoCoordenador();
             prepararPrimeiroUso(administrador, configuracao, usuarioBO, workerBO);
 
@@ -82,7 +86,7 @@ public class Main {
 
             System.out.println("Provedor: " + provedor.getNome() + ", modelo: " + provedor.getModelo());
             tela.mostrarNoAr(enderecosDaRede(porta), new Servicos(administrador, usuarioBO, workerBO,
-                    pedidoBO, coordenador, eventos));
+                    pedidoBO, modeloBO, coordenador, eventos));
         } catch (PersistenciaException e) {
             tela.mostrarErro("Problema com o banco de dados: " + e.getMessage()
                     + "\nConfira se o PostgreSQL está ligado e os dados em " + arquivoConfiguracao + ".");

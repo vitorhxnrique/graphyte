@@ -20,6 +20,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -32,6 +34,7 @@ public class Coordenador {
     private final List<Worker> workers = new ArrayList<>();
     private final Queue<Pedido> fila = new ArrayDeque<>();
     private final Map<Long, String> motivosOffline = new HashMap<>();
+    private final Map<Long, Set<String>> modelosPorWorker = new HashMap<>();
     private final List<ObservadorDeWorker> observadores = new CopyOnWriteArrayList<>();
     private ScheduledExecutorService monitor;
 
@@ -56,7 +59,8 @@ public class Coordenador {
             try {
                 pedido.iniciar(worker);
                 ouvinte.atendimentoIniciado(worker);
-                pedido.concluir(provedor.responder(worker, pedido.getPergunta(), ouvinte::trechoRecebido));
+                pedido.concluir(provedor.responder(worker, pedido.getPergunta(), pedido.isComPensamento(),
+                        ouvinte::trechoRecebido));
                 return;
             } catch (FalhaNoProvedorException e) {
                 jaTentados.add(worker);
@@ -136,7 +140,9 @@ public class Coordenador {
             }
             workers.clear();
             workers.addAll(atualizados);
-            motivosOffline.keySet().retainAll(atualizados.stream().map(Worker::getId).toList());
+            List<Long> ids = atualizados.stream().map(Worker::getId).toList();
+            motivosOffline.keySet().retainAll(ids);
+            modelosPorWorker.keySet().retainAll(ids);
             notifyAll();
         }
         verificarAgora();
@@ -154,6 +160,19 @@ public class Coordenador {
         if (monitor != null) {
             monitor.execute(this::verificarTodos);
         }
+    }
+
+    public void trocarModelo(String modelo) {
+        provedor.setModelo(modelo);
+        verificarAgora();
+    }
+
+    public String getModelo() {
+        return provedor.getModelo();
+    }
+
+    public boolean modeloSabePensar() {
+        return provedor.sabePensar();
     }
 
     public synchronized void encerrar() {
@@ -174,6 +193,7 @@ public class Coordenador {
     private void verificar(Worker worker) {
         try {
             Set<String> modelos = provedor.listarModelos(worker);
+            guardarModelos(worker, modelos);
             String modelo = provedor.getModelo();
             if (modelos.contains(modelo) || modelos.contains(modelo + ":latest")) {
                 atualizarEstado(worker, true, null);
@@ -182,8 +202,25 @@ public class Coordenador {
                         + modelo + ")");
             }
         } catch (FalhaNoProvedorException e) {
+            guardarModelos(worker, Set.of());
             atualizarEstado(worker, false, e.getMessage());
         }
+    }
+
+    private synchronized void guardarModelos(Worker worker, Set<String> modelos) {
+        modelosPorWorker.put(worker.getId(), modelos);
+    }
+
+    private SortedMap<String, Integer> contarPcsPorModelo() {
+        SortedMap<String, Integer> contagem = new TreeMap<>();
+        for (Worker worker : workers) {
+            if (worker.isAtivo()) {
+                for (String modelo : modelosPorWorker.getOrDefault(worker.getId(), Set.of())) {
+                    contagem.merge(modelo, 1, Integer::sum);
+                }
+            }
+        }
+        return contagem;
     }
 
     private void atualizarEstado(Worker worker, boolean online, String motivo) {
@@ -217,8 +254,14 @@ public class Coordenador {
 
     public synchronized SituacaoDosComputadores obterSituacao(Usuario solicitante) throws AcessoNegadoException {
         Permissoes.exigirPainel(solicitante);
-        return new SituacaoDosComputadores(workers, motivosOffline, fila.size(),
-                provedor.getModelo(), provedor.getNome(), estrategia.getNome(), provedor.getTotalRespostas(), provedor.getTotalFalhas(),
+        SortedMap<String, Integer> pcsPorModelo = contarPcsPorModelo();
+        String modelo = provedor.getModelo();
+        if (!pcsPorModelo.containsKey(modelo) && pcsPorModelo.containsKey(modelo + ":latest")) {
+            modelo = modelo + ":latest";
+        }
+        pcsPorModelo.putIfAbsent(modelo, 0);
+        return new SituacaoDosComputadores(workers, motivosOffline, pcsPorModelo, fila.size(), modelo,
+                provedor.getNome(), estrategia.getNome(), provedor.getTotalRespostas(), provedor.getTotalFalhas(),
                 provedor.getTempoMedioSegundos());
     }
 }

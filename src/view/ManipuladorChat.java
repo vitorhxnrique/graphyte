@@ -27,7 +27,7 @@ public class ManipuladorChat extends ManipuladorBase {
         this.eventos = eventos;
     }
 
-    private record Pergunta(String pergunta) {
+    private record Pergunta(String pergunta, boolean pensar) {
     }
 
     @Override
@@ -51,7 +51,7 @@ public class ManipuladorChat extends ManipuladorBase {
         try (OutputStream saida = troca.getResponseBody()) {
             EnvioDeEventos envio = new EnvioDeEventos(saida, GSON);
             try {
-                Pedido pedido = pedidoBO.perguntar(usuario, dados.pergunta(), envio);
+                Pedido pedido = pedidoBO.perguntar(usuario, dados.pergunta(), dados.pensar(), envio);
                 double segundos = ConversorJson.segundos(pedido);
                 Map<String, Object> fim = new HashMap<>();
                 fim.put("tipo", "fim");

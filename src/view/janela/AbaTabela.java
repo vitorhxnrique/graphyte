@@ -2,18 +2,19 @@ package view.janela;
 
 import exception.GraphyteException;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -32,10 +33,12 @@ public abstract class AbaTabela<T> extends Aba {
         super(titulo);
         this.colunas = colunas;
         tabela = new JTable(modelo);
-        tabela.setRowHeight(36);
+        tabela.setRowHeight(40);
         tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabela.getTableHeader().setReorderingAllowed(false);
-        tabela.getTableHeader().setFont(tabela.getFont().deriveFont(Font.BOLD));
+        if (tabela.getTableHeader().getDefaultRenderer() instanceof DefaultTableCellRenderer titulos) {
+            titulos.setHorizontalAlignment(SwingConstants.LEADING);
+        }
         tabela.setDefaultRenderer(Object.class, new Celula());
         tabela.addMouseListener(new MouseAdapter() {
             @Override
@@ -46,6 +49,7 @@ public abstract class AbaTabela<T> extends Aba {
             }
         });
         botoes.setOpaque(false);
+        botoes.setBorder(BorderFactory.createEmptyBorder(0, -8, 0, 0));
         add(botoes, BorderLayout.NORTH);
         add(new JScrollPane(tabela), BorderLayout.CENTER);
     }
@@ -57,7 +61,7 @@ public abstract class AbaTabela<T> extends Aba {
     protected abstract void abrir(T item);
 
     protected Color getCor(T item, int coluna) {
-        return Estilo.TINTA;
+        return Estilo.TEXTO;
     }
 
     @Override

@@ -41,7 +41,9 @@ function escapar(texto) {
 function formatarResposta(texto) {
   const partes = escapar(texto).split("```");
   return partes.map((parte, i) => {
-    if (i % 2 === 1) return "<pre>" + parte.replace(/^[a-z]*\n/, "") + "</pre>";
+    if (i % 2 === 1) return "<pre>" + parte.replace(/^[a-z]*\n/, "").trimEnd() + "</pre>";
+    if (i > 0) parte = parte.replace(/^\s*\n/, "");
+    if (i < partes.length - 1) parte = parte.trimEnd();
     return parte
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/`([^`\n]+)`/g, "<code>$1</code>");

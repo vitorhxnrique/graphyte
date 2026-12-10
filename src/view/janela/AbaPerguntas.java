@@ -22,10 +22,10 @@ public class AbaPerguntas extends AbaTabela<Pedido> {
     private final Servicos servicos;
 
     public AbaPerguntas(Servicos servicos) {
-        super("Perguntas", "Quando", "Quem", "Pergunta", "Respondida por", "Situação");
+        super("perguntas", "quando", "quem", "pergunta", "respondida por", "situação");
         this.servicos = servicos;
-        adicionarBotaoDoItem(Estilo.botaoPrincipal("Ver resposta"), this::abrir);
-        definirLarguras(100, 120, 360, 120, 120);
+        adicionarBotaoDoItem(Estilo.botaoPrincipal("ver resposta"), this::abrir);
+        definirLarguras(140, 110, 310, 150, 120);
     }
 
     @Override
@@ -48,7 +48,7 @@ public class AbaPerguntas extends AbaTabela<Pedido> {
         return switch (pedido.getStatus()) {
             case CONCLUIDO -> Estilo.VERDE;
             case ERRO -> Estilo.VERMELHO;
-            default -> Estilo.TINTA_SUAVE;
+            default -> Estilo.CINZA;
         };
     }
 
@@ -59,20 +59,20 @@ public class AbaPerguntas extends AbaTabela<Pedido> {
             case ERRO -> "Erro: " + pedido.getMensagemErro();
             default -> "Ainda não foi respondida.";
         };
-        JTextArea texto = new JTextArea("PERGUNTA\n" + pedido.getPergunta() + "\n\nRESPOSTA\n" + resposta, 18, 48);
+        JTextArea texto = new JTextArea("pergunta\n" + pedido.getPergunta() + "\n\nresposta\n" + resposta, 18, 48);
         texto.setEditable(false);
         texto.setLineWrap(true);
         texto.setWrapStyleWord(true);
         texto.setCaretPosition(0);
         JOptionPane.showMessageDialog(this, new JScrollPane(texto),
-                "Pergunta de " + pedido.getAutor().getNome(), JOptionPane.PLAIN_MESSAGE);
+                "pergunta de " + pedido.getAutor().getNome(), JOptionPane.PLAIN_MESSAGE);
     }
 
     private static String descreverSituacao(Pedido pedido) {
         if (pedido.getStatus() == StatusPedido.CONCLUIDO) {
             double segundos = Duration.between(pedido.getCriadoEm(), pedido.getConcluidoEm()).toMillis() / 1000.0;
-            return String.format(BRASIL, "Em %.1f s", segundos);
+            return String.format(BRASIL, "em %.1f s", segundos);
         }
-        return pedido.getStatus() == StatusPedido.ERRO ? "Erro" : "Em andamento";
+        return pedido.getStatus() == StatusPedido.ERRO ? "erro" : "em andamento";
     }
 }

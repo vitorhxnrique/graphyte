@@ -9,16 +9,17 @@ digraph Graphyte {
     UsuarioComum [label="{UsuarioComum|limite: 20\l}"];
     UsuarioAvancado [label="{UsuarioAvancado|limite: 100\l}"];
     Administrador [label="{Administrador|sem limite\l}"];
+    Preferencia [label="{Preferencia|- chave\l- valor\l}"];
     Worker [label="{Worker|- host, porta\l- capacidadeMaxima\l- ativo, online\l- pedidosAtivos\l|+ iniciarAtendimento()\l+ finalizarAtendimento()\l+ marcarOffline()\l}"];
     Pedido [label="{Pedido|- pergunta, resposta\l- autor: Usuario\l- worker: Worker\l- status\l|+ iniciar()\l+ concluir()\l+ devolverParaFila()\l}"];
   }
   subgraph cluster_dao { label="DAO (banco)"; style=filled; color="#e6f4ea";
     Dao [label="{«interface»\nDao\<T, ID\>|+ inserir()\l+ buscarPorId()\l+ listarTodos()\l+ atualizar()\l+ remover()\l}"];
     DaoJdbc [label="{«abstract»\nDaoJdbc\<T\>|# mapear()*\l# getConsultaBase()*\l}"];
-    UsuarioDAO; WorkerDAO; PedidoDAO;
+    UsuarioDAO; PreferenciaDAO; WorkerDAO; PedidoDAO;
   }
   subgraph cluster_bo { label="BO (regras de negócio)"; style=filled; color="#fef7e0";
-    UsuarioBO; WorkerBO; PedidoBO;
+    UsuarioBO; ModeloBO; WorkerBO; PedidoBO;
     Coordenador [label="{Coordenador|- workers: List\<Worker\>\l- fila: Queue\<Pedido\>\l- motivosOffline: Map\l- observadores: List\l|+ atender()\l+ iniciarMonitor()\l}"];
     ObservadorDeWorker [label="{«interface»\nObservadorDeWorker\n(Observer)|+ workerFicouOnline()\l+ workerFicouOffline()\l}"];
   }
@@ -44,9 +45,9 @@ digraph Graphyte {
   }
 
   edge [dir=back, arrowtail=empty, style=solid];
-  Entidade -> {Usuario Worker Pedido};
+  Entidade -> {Usuario Preferencia Worker Pedido};
   Usuario -> {UsuarioComum UsuarioAvancado Administrador};
-  DaoJdbc -> {UsuarioDAO WorkerDAO PedidoDAO};
+  DaoJdbc -> {UsuarioDAO PreferenciaDAO WorkerDAO PedidoDAO};
   ProvedorIABase -> {ProvedorOllama ProvedorSimulado};
   ManipuladorBase -> {ManipuladorSessao ManipuladorChat};
   Aba -> {AbaInicio AbaTabela};
@@ -61,9 +62,9 @@ digraph Graphyte {
   edge [dir=forward, arrowhead=vee, style=solid, color="#666666"];
   ServidorWeb -> ManipuladorBase;
   TelaJanela -> Aba;
-  AbaUsuarios -> UsuarioBO; AbaComputadores -> WorkerBO; AbaPerguntas -> PedidoBO;
+  AbaUsuarios -> UsuarioBO; AbaInicio -> ModeloBO; AbaComputadores -> WorkerBO; AbaPerguntas -> PedidoBO;
   ManipuladorSessao -> UsuarioBO; ManipuladorChat -> PedidoBO; AbaInicio -> Coordenador;
-  UsuarioBO -> UsuarioDAO; WorkerBO -> WorkerDAO; PedidoBO -> PedidoDAO;
+  UsuarioBO -> UsuarioDAO; ModeloBO -> PreferenciaDAO; ModeloBO -> Coordenador; WorkerBO -> WorkerDAO; PedidoBO -> PedidoDAO;
   PedidoBO -> Coordenador; WorkerBO -> Coordenador;
   Coordenador -> Estrategia; Coordenador -> ProvedorIA; Coordenador -> ObservadorDeWorker;
 }

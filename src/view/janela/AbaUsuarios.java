@@ -17,7 +17,7 @@ public class AbaUsuarios extends AbaCadastro<Usuario> {
     private final Servicos servicos;
 
     public AbaUsuarios(Servicos servicos) {
-        super("Usuários", "Novo usuário", "Nome", "Login", "Tipo", "Perguntas por dia");
+        super("usuários", "novo usuário", "nome", "login", "tipo", "perguntas por dia");
         this.servicos = servicos;
         definirLarguras(260, 160, 150, 150);
     }
@@ -36,12 +36,12 @@ public class AbaUsuarios extends AbaCadastro<Usuario> {
     @Override
     protected void cadastrar() {
         Formulario formulario = new Formulario(this, "Novo usuário");
-        JComboBox<Opcao<TipoUsuario>> tipo = formulario.escolha("Tipo", List.of(
+        JComboBox<Opcao<TipoUsuario>> tipo = formulario.escolha("tipo", List.of(
                 criarOpcao(TipoUsuario.COMUM, UsuarioComum.LIMITE_DIARIO),
                 criarOpcao(TipoUsuario.AVANCADO, UsuarioAvancado.LIMITE_DIARIO)));
-        JTextField nome = formulario.texto("Nome completo", "");
-        JTextField login = formulario.texto("Login", "");
-        JPasswordField senha = formulario.senha("Senha (pelo menos " + UsuarioBO.TAMANHO_MINIMO_SENHA + " caracteres)");
+        JTextField nome = formulario.texto("nome completo", "");
+        JTextField login = formulario.texto("login", "");
+        JPasswordField senha = formulario.senha("senha (pelo menos " + UsuarioBO.TAMANHO_MINIMO_SENHA + " caracteres)");
         formulario.abrir(() -> servicos.usuarios().cadastrar(servicos.administrador(),
                 Formulario.escolhido(tipo).name(), nome.getText(), login.getText(),
                 new String(senha.getPassword())));
@@ -51,9 +51,9 @@ public class AbaUsuarios extends AbaCadastro<Usuario> {
     @Override
     protected void editar(Usuario usuario) {
         Formulario formulario = new Formulario(this, "Editar usuário");
-        JTextField nome = formulario.texto("Nome completo", usuario.getNome());
-        JTextField login = formulario.texto("Login", usuario.getLogin());
-        JPasswordField senha = formulario.senha("Nova senha (em branco, mantém a atual)");
+        JTextField nome = formulario.texto("nome completo", usuario.getNome());
+        JTextField login = formulario.texto("login", usuario.getLogin());
+        JPasswordField senha = formulario.senha("nova senha (em branco, mantém a atual)");
         formulario.abrir(() -> servicos.usuarios().atualizar(servicos.administrador(), usuario.getId(),
                 nome.getText(), login.getText(), new String(senha.getPassword())));
         atualizar();
@@ -75,9 +75,9 @@ public class AbaUsuarios extends AbaCadastro<Usuario> {
 
     private static String descrever(TipoUsuario tipo) {
         return switch (tipo) {
-            case COMUM -> "Comum";
-            case AVANCADO -> "Avançado";
-            case ADMINISTRADOR -> "Administrador";
+            case COMUM -> "comum";
+            case AVANCADO -> "avançado";
+            case ADMINISTRADOR -> "administrador";
         };
     }
 }

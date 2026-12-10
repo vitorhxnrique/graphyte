@@ -16,7 +16,7 @@ public class ProvedorSimulado extends ProvedorIABase {
     }
 
     @Override
-    protected String gerarResposta(Worker worker, String pergunta, Consumer<String> aoReceberTrecho)
+    protected String gerarResposta(Worker worker, String pergunta, boolean pensar, Consumer<String> aoReceberTrecho)
             throws FalhaNoProvedorException {
         if (hostsComFalha.contains(worker.getHost())) {
             esperar(500);

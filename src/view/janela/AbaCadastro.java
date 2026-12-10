@@ -9,8 +9,8 @@ public abstract class AbaCadastro<T> extends AbaTabela<T> {
     protected AbaCadastro(String titulo, String textoNovo, String... colunas) {
         super(titulo, colunas);
         adicionarBotao(Estilo.botaoPrincipal(textoNovo), this::cadastrar);
-        adicionarBotaoDoItem(Estilo.botao("Editar"), this::editar);
-        adicionarBotaoDoItem(Estilo.botao("Excluir"), this::confirmarExclusao);
+        adicionarBotaoDoItem(Estilo.botao("editar"), this::editar);
+        adicionarBotaoDoItem(Estilo.botao("excluir"), this::confirmarExclusao);
     }
 
     protected abstract void cadastrar();
@@ -27,9 +27,9 @@ public abstract class AbaCadastro<T> extends AbaTabela<T> {
     }
 
     private void confirmarExclusao(T item) {
-        Object[] opcoes = {"Excluir", "Cancelar"};
+        Object[] opcoes = {"excluir", "cancelar"};
         int escolha = JOptionPane.showOptionDialog(this, perguntaDeExclusao(item), "Excluir",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, opcoes, opcoes[1]);
+                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null, opcoes, opcoes[1]);
         if (escolha != 0) {
             return;
         }

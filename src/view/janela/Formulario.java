@@ -19,7 +19,6 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dialog;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.util.List;
 
 public class Formulario {
@@ -28,7 +27,7 @@ public class Formulario {
     private final Component pai;
     private final JDialog dialogo;
     private final JPanel campos = new JPanel();
-    private final JLabel erro = Estilo.texto(" ", Font.PLAIN, 14, Estilo.VERMELHO);
+    private final JLabel erro = Estilo.texto(" ", false, 13, Estilo.VERMELHO);
 
     @FunctionalInterface
     public interface AoSalvar {
@@ -61,9 +60,9 @@ public class Formulario {
     }
 
     public void abrir(AoSalvar acao) {
-        JButton cancelar = Estilo.botao("Cancelar");
+        JButton cancelar = Estilo.botao("cancelar");
         cancelar.addActionListener(evento -> dialogo.dispose());
-        JButton salvar = Estilo.botaoPrincipal("Salvar");
+        JButton salvar = Estilo.botaoPrincipal("salvar");
         salvar.addActionListener(evento -> salvar(acao));
 
         JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));

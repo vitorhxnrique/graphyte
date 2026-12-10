@@ -39,3 +39,9 @@ CREATE TABLE IF NOT EXISTS pedidos (
 );
 
 CREATE INDEX IF NOT EXISTS idx_pedidos_autor_data ON pedidos (autor_id, criado_em);
+
+CREATE TABLE IF NOT EXISTS preferencias (
+    id BIGSERIAL PRIMARY KEY,
+    chave VARCHAR(50) NOT NULL UNIQUE,
+    valor VARCHAR(255) NOT NULL
+);

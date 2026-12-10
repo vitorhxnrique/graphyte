@@ -65,6 +65,20 @@ Na lista, a situação dele deve mudar para **Online** em até 10 segundos.
 Para ver o ajudante respondendo, edite os outros PCs e desmarque **Ativo**, porque com todos livres responde sempre
 o primeiro da lista. Depois, marque de novo.
 
+## Trocar o modelo da IA
+
+Na aba **Início**, escolha outro em **Modelo da IA**. A lista mostra os modelos baixados e quantos PCs têm cada um.
+Só responde quem tem o modelo escolhido.
+
+Alguns modelos sabem **pensar antes de responder**: demoram mais, mas acertam mais nas perguntas difíceis. Com um deles
+em uso, quem pergunta pode marcar essa opção no site, embaixo da pergunta.
+
+Para baixar um modelo novo, rode em cada PC, com internet:
+
+```bash
+ollama pull nome-do-modelo
+```
+
 ## Se der problema
 
 | Problema | O que fazer |
@@ -91,9 +105,9 @@ View (view/)  →  BO (bo/)  →  DAO (dao/)  →  PostgreSQL
 - **view/**: o site (login e chat). **view/janela/**: o programa, que usa a biblioteca FlatLaf na aparência.
 - **bo/**: regras de negócio e o `Coordenador`, que cuida da fila e escolhe o PC.
 - **dao/**: acesso ao banco.
-- **vo/**: dados que passam entre as camadas (`Usuario`, `Worker`, `Pedido`).
+- **vo/**: dados que passam entre as camadas (`Usuario`, `Worker`, `Pedido`, `Preferencia`).
 - **Padrões de projeto**: Strategy, Factory, Observer e Template Method.
 
-Para rodar os 44 testes do BO e do DAO: `mvn test`. As configurações ficam em `graphyte.properties`.
+Para rodar os 53 testes do BO e do DAO: `mvn test`. As configurações ficam em `graphyte.properties`.
 
 ![Diagrama de classes](docs/diagrama-classes.png)

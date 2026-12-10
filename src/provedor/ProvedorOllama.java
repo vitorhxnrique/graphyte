@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import exception.FalhaNoProvedorException;
 import vo.Worker;
 
@@ -25,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -48,6 +50,7 @@ public class ProvedorOllama extends ProvedorIABase {
     private final Duration tempoMaximoResposta;
     private final String promptSistema;
     private final Gson gson = new Gson();
+    private final Set<String> modelosQuePensam = ConcurrentHashMap.newKeySet();
 
     public ProvedorOllama(String modelo, String promptSistema, int tempoMaximoSegundos) {
         super(modelo);
@@ -60,11 +63,12 @@ public class ProvedorOllama extends ProvedorIABase {
     }
 
     @Override
-    protected String gerarResposta(Worker worker, String pergunta, Consumer<String> aoReceberTrecho)
+    protected String gerarResposta(Worker worker, String pergunta, boolean pensar, Consumer<String> aoReceberTrecho)
             throws FalhaNoProvedorException {
         Map<String, Object> corpo = Map.of(
                 "model", getModelo(),
                 "stream", true,
+                "think", pensar && sabePensar(),
                 "keep_alive", "30m",
                 "options", Map.of("temperature", TEMPERATURA),
                 "messages", List.of(
@@ -169,7 +173,14 @@ public class ProvedorOllama extends ProvedorIABase {
             Set<String> nomes = new HashSet<>();
             if (modelos != null) {
                 for (JsonElement modelo : modelos) {
-                    nomes.add(modelo.getAsJsonObject().get("name").getAsString());
+                    JsonObject dados = modelo.getAsJsonObject();
+                    String nome = dados.get("name").getAsString();
+                    if (!dados.has("capabilities") || temCapacidade(dados, "completion")) {
+                        nomes.add(nome);
+                    }
+                    if (temCapacidade(dados, "thinking")) {
+                        modelosQuePensam.add(nome);
+                    }
                 }
             }
             return nomes;
@@ -184,8 +195,19 @@ public class ProvedorOllama extends ProvedorIABase {
     }
 
     @Override
+    public boolean sabePensar() {
+        return modelosQuePensam.contains(getModelo()) || modelosQuePensam.contains(getModelo() + ":latest");
+    }
+
+    @Override
     public String getNome() {
         return "Ollama";
+    }
+
+    private static boolean temCapacidade(JsonObject modelo, String capacidade) {
+        JsonElement capacidades = modelo.get("capabilities");
+        return capacidades != null && capacidades.isJsonArray()
+                && capacidades.getAsJsonArray().contains(new JsonPrimitive(capacidade));
     }
 
     private static String extrairErro(String corpo) {

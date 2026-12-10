@@ -3,23 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Graphyte — Entrar</title>
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<title>graphyte</title>
+<link rel="icon" href="/logo.svg">
 <link rel="stylesheet" href="/estilo.css">
 </head>
 <body>
 <main class="login">
   <form id="formulario">
-    <h1>Graph<span>yte</span></h1>
-    <p class="sub">Assistente de IA que funciona sem internet.</p>
-    <div>
-      <label for="login">Login</label>
-      <input id="login" autocomplete="username" autocapitalize="none" required>
-    </div>
-    <div>
-      <label for="senha">Senha</label>
-      <input id="senha" type="password" autocomplete="current-password" required>
-    </div>
-    <button type="submit" id="entrar">Entrar</button>
+    <i class="logo grande"></i>
+    <p class="sub">graphyte: uma ia que funciona sem internet</p>
+    <input id="login" placeholder="login" aria-label="login" autocomplete="username" autocapitalize="none" required>
+    <input id="senha" type="password" placeholder="senha" aria-label="senha" autocomplete="current-password" required>
+    <button type="submit" id="entrar" class="principal">entrar</button>
     <p class="erro-texto" id="erro"></p>
   </form>
 </main>

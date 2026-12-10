@@ -10,6 +10,7 @@ public class Pedido extends Entidade {
     private final String pergunta;
     private final Usuario autor;
     private final LocalDateTime criadoEm;
+    private final boolean comPensamento;
 
     private StatusPedido status;
     private Worker worker;
@@ -19,8 +20,13 @@ public class Pedido extends Entidade {
     private LocalDateTime concluidoEm;
 
     public Pedido(String pergunta, Usuario autor) throws DadosInvalidosException {
+        this(pergunta, autor, false);
+    }
+
+    public Pedido(String pergunta, Usuario autor, boolean comPensamento) throws DadosInvalidosException {
         this.pergunta = exigirTexto(pergunta, "pergunta", TAMANHO_MAXIMO_PERGUNTA);
         this.autor = exigirNaoNulo(autor, "autor");
+        this.comPensamento = comPensamento;
         this.criadoEm = LocalDateTime.now();
         this.status = StatusPedido.AGUARDANDO;
     }
@@ -29,6 +35,7 @@ public class Pedido extends Entidade {
                   Worker worker, String resposta, String mensagemErro,
                   LocalDateTime iniciadoEm, LocalDateTime concluidoEm) throws DadosInvalidosException {
         setId(id);
+        this.comPensamento = false;
         this.pergunta = exigirTexto(pergunta, "pergunta", TAMANHO_MAXIMO_PERGUNTA);
         this.autor = exigirNaoNulo(autor, "autor");
         this.criadoEm = exigirNaoNulo(criadoEm, "criado em");
@@ -87,6 +94,10 @@ public class Pedido extends Entidade {
 
     public Usuario getAutor() {
         return autor;
+    }
+
+    public boolean isComPensamento() {
+        return comPensamento;
     }
 
     public LocalDateTime getCriadoEm() {

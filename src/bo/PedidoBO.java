@@ -27,10 +27,10 @@ public class PedidoBO {
         this.coordenador = coordenador;
     }
 
-    public Pedido perguntar(Usuario autor, String pergunta, OuvinteDeResposta ouvinte)
+    public Pedido perguntar(Usuario autor, String pergunta, boolean pensar, OuvinteDeResposta ouvinte)
             throws DadosInvalidosException, LimiteDePerguntasExcedidoException, NenhumWorkerDisponivelException,
             PersistenciaException {
-        Pedido pedido = new Pedido(pergunta, autor);
+        Pedido pedido = new Pedido(pergunta, autor, pensar);
         reservarPergunta(autor);
         boolean respondido = false;
         try {
@@ -62,6 +62,14 @@ public class PedidoBO {
             perguntasDoDia.put(usuario.getId(), feitas);
         }
         return feitas;
+    }
+
+    public String getModelo() {
+        return coordenador.getModelo();
+    }
+
+    public boolean podePensar() {
+        return coordenador.modeloSabePensar();
     }
 
     public List<Pedido> historico(Usuario usuario) throws PersistenciaException {

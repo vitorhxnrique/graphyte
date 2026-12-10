@@ -11,12 +11,13 @@ import java.util.regex.Pattern;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 public class ManipuladorArquivos implements HttpHandler {
-    private static final Pattern NOME_PERMITIDO = Pattern.compile("[a-z0-9-]+\\.(html|css|js|svg)");
+    private static final Pattern NOME_PERMITIDO = Pattern.compile("[a-z0-9-]+\\.(html|css|js|svg|woff2)");
     private static final Map<String, String> TIPOS = Map.of(
             "html", "text/html; charset=utf-8",
             "css", "text/css; charset=utf-8",
             "js", "text/javascript; charset=utf-8",
-            "svg", "image/svg+xml");
+            "svg", "image/svg+xml",
+            "woff2", "font/woff2");
 
     @Override
     public void handle(HttpExchange troca) throws IOException {

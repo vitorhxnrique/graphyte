@@ -52,6 +52,8 @@ public class ManipuladorSessao extends ManipuladorBase {
     private Map<String, Object> dadosDoUsuario(Usuario usuario) throws GraphyteException {
         Map<String, Object> json = ConversorJson.usuario(usuario);
         json.put("perguntasHoje", pedidoBO.perguntasFeitasHoje(usuario));
+        json.put("modelo", pedidoBO.getModelo());
+        json.put("podePensar", pedidoBO.podePensar());
         return json;
     }
 }
