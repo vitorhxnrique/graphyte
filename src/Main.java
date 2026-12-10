@@ -1,6 +1,7 @@
 import balanceamento.EstrategiaFactory;
 import bo.Coordenador;
 import bo.DadosDeDemonstracao;
+import bo.ObservadorDeWorker;
 import bo.PedidoBO;
 import bo.TurmaBO;
 import bo.UsuarioBO;
@@ -19,9 +20,13 @@ import provedor.ProvedorIA;
 import provedor.ProvedorIAFactory;
 import view.RegistroDeEventos;
 import view.ServidorWeb;
+import view.Tela;
+import view.TelaJanela;
+import view.TelaTerminal;
 import vo.Administrador;
 
 import java.io.IOException;
+import java.net.BindException;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
@@ -34,7 +39,10 @@ import java.util.Optional;
 public class Main {
 
     public static void main(String[] args) {
-        Path arquivoConfiguracao = Path.of(args.length > 0 ? args[0] : "graphyte.properties");
+        List<String> argumentos = new ArrayList<>(List.of(args));
+        boolean comJanela = argumentos.remove("--janela");
+        Path arquivoConfiguracao = Path.of(argumentos.isEmpty() ? "graphyte.properties" : argumentos.get(0));
+        Tela tela = comJanela ? new TelaJanela() : new TelaTerminal();
         try {
             Configuracao configuracao = Configuracao.carregar(arquivoConfiguracao);
 
@@ -52,6 +60,9 @@ public class Main {
                     EstrategiaFactory.criar(configuracao.getBalanceamento()));
             RegistroDeEventos eventos = new RegistroDeEventos();
             coordenador.adicionarObservador(eventos);
+            if (tela instanceof ObservadorDeWorker observador) {
+                coordenador.adicionarObservador(observador);
+            }
 
             UsuarioBO usuarioBO = new UsuarioBO(usuarioDAO, turmaDAO);
             TurmaBO turmaBO = new TurmaBO(turmaDAO, usuarioDAO);
@@ -61,31 +72,29 @@ public class Main {
 
             prepararPrimeiroUso(configuracao, usuarioBO, turmaBO, workerBO);
             workerBO.carregarNoCoordenador();
-            coordenador.iniciarMonitor(configuracao.getIntervaloMonitorSegundos());
 
             int porta = configuracao.getPortaServidor();
             ServidorWeb servidor = new ServidorWeb(porta, usuarioBO, turmaBO, workerBO, pedidoBO, coordenador, eventos);
+            coordenador.iniciarMonitor(configuracao.getIntervaloMonitorSegundos());
             servidor.iniciar();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
                 servidor.parar();
                 coordenador.encerrar();
             }));
 
-            System.out.println("Graphyte no ar! Provedor: " + provedor.getNome() + ", modelo: " + provedor.getModelo());
-            System.out.println("Abra no navegador:");
-            for (String endereco : enderecosDaRede()) {
-                System.out.println("  http://" + endereco + ":" + porta);
-            }
+            System.out.println("Provedor: " + provedor.getNome() + ", modelo: " + provedor.getModelo());
+            tela.mostrarNoAr(enderecosDaRede(porta));
         } catch (PersistenciaException e) {
-            encerrarComErro("Problema com o banco de dados: " + e.getMessage()
+            tela.mostrarErro("Problema com o banco de dados: " + e.getMessage()
                     + "\nConfira se o PostgreSQL está ligado e os dados em " + arquivoConfiguracao + ".");
         } catch (DadosInvalidosException e) {
-            encerrarComErro("Configuração inválida: " + e.getMessage());
+            tela.mostrarErro("Configuração inválida: " + e.getMessage());
         } catch (GraphyteException e) {
-            encerrarComErro("Não foi possível preparar os dados iniciais: " + e.getMessage());
+            tela.mostrarErro("Não foi possível preparar os dados iniciais: " + e.getMessage());
+        } catch (BindException e) {
+            tela.mostrarErro("O Graphyte já está aberto neste PC. Feche o outro antes de abrir de novo.");
         } catch (IOException e) {
-            encerrarComErro("Não foi possível abrir o servidor web: " + e.getMessage()
-                    + "\nTalvez a porta já esteja em uso. Mude servidor.porta em " + arquivoConfiguracao + ".");
+            tela.mostrarErro("Não foi possível abrir o servidor web: " + e.getMessage());
         }
     }
 
@@ -106,7 +115,7 @@ public class Main {
         }
     }
 
-    private static List<String> enderecosDaRede() {
+    private static List<String> enderecosDaRede(int porta) {
         List<String> enderecos = new ArrayList<>();
         try {
             for (NetworkInterface placa : NetworkInterface.networkInterfaces().toList()) {
@@ -115,19 +124,14 @@ public class Main {
                 }
                 for (InetAddress endereco : placa.inetAddresses().toList()) {
                     if (endereco instanceof Inet4Address) {
-                        enderecos.add(endereco.getHostAddress());
+                        enderecos.add("http://" + endereco.getHostAddress() + ":" + porta);
                     }
                 }
             }
         } catch (SocketException e) {
             System.err.println("Não foi possível listar os endereços de rede: " + e.getMessage());
         }
-        enderecos.add("localhost");
+        enderecos.add("http://localhost:" + porta);
         return enderecos;
-    }
-
-    private static void encerrarComErro(String mensagem) {
-        System.err.println(mensagem);
-        System.exit(1);
     }
 }
