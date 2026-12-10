@@ -8,8 +8,15 @@ trap {
     $texto = @("linha $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)", 'passou por:') + $passos
     foreach ($arquivo in Get-ChildItem "$env:ProgramData\Graphyte\*.log" -ErrorAction SilentlyContinue) {
         $texto += "--- $($arquivo.Name)"
-        $texto += Get-Content $arquivo.FullName -Tail 15 -ErrorAction SilentlyContinue
+        $texto += Get-Content $arquivo.FullName -Tail 4 -ErrorAction SilentlyContinue
         Copy-Item $arquivo.FullName target\windows -ErrorAction SilentlyContinue
+    }
+    $texto += '--- processos'
+    $texto += Get-Process ollama* -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) $($_.ProcessName) $($_.StartTime)" }
+    $texto += Get-NetTCPConnection -LocalPort 11434 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.LocalAddress) $($_.State)" }
+    foreach ($arquivo in "$env:TEMP\graphyte-ia.log", "$env:LOCALAPPDATA\Ollama\app.log", "$env:LOCALAPPDATA\Ollama\server.log") {
+        $texto += "--- $arquivo"
+        $texto += Get-Content $arquivo -Tail 20 -ErrorAction SilentlyContinue | ForEach-Object { $_.Substring(0, [Math]::Min(250, $_.Length)) }
     }
     Write-Host ('::error::' + (($texto -join "`n") -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'))
     exit 1
@@ -89,7 +96,7 @@ Forcar-Fechamento
 Instalar '/TIPO=ajudante /PRINCIPAL=192.168.0.10'
 $regra = Get-NetFirewallRule -DisplayName 'Graphyte (IA)' | Get-NetFirewallAddressFilter
 Exigir ($regra.RemoteAddress -eq '192.168.0.10') 'firewall do ajudante só aceita o principal'
-Exigir (Get-NetTCPConnection -LocalPort 11434 -State Listen | Where-Object LocalAddress -In '0.0.0.0', '::') 'IA do ajudante aceita a rede'
+Exigir (Get-NetTCPConnection -LocalPort 11434 -State Listen -ErrorAction SilentlyContinue | Where-Object LocalAddress -In '0.0.0.0', '::') 'IA do ajudante aceita a rede'
 
 $p = Start-Process target\windows\Instalar-Graphyte.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TIPO=ajudante /PRINCIPAL=abc' -PassThru
 $p.WaitForExit()

@@ -58,7 +58,12 @@ function Ligar-Ollama {
     if (Esperar-Ollama 5) { return }
     $ollama = Achar-Ollama
     $app = Join-Path (Split-Path $ollama) 'ollama app.exe'
-    if (Test-Path $app) { Start-Process $app } else { Start-Process $ollama 'serve' -WindowStyle Hidden }
+    if (Test-Path $app) {
+        Start-Process $app
+        if (Esperar-Ollama 20) { return }
+        Write-Host 'O aplicativo do Ollama não ligou a IA. Ligando direto...'
+    }
+    Start-Process $ollama 'serve' -WindowStyle Hidden
     if (-not (Esperar-Ollama 60)) { throw 'O Ollama não ligou.' }
 }
 
@@ -68,13 +73,15 @@ function Aceitar-PerguntasDaRede {
     Get-Process 'ollama app', 'ollama' -ErrorAction SilentlyContinue | Stop-Process -Force
     Start-Sleep 2
     Ligar-Ollama
-    $escutando = Get-NetTCPConnection -LocalPort 11434 -State Listen | Where-Object LocalAddress -In '0.0.0.0', '::'
+    $escutando = Get-NetTCPConnection -LocalPort 11434 -State Listen -ErrorAction SilentlyContinue | Where-Object LocalAddress -In '0.0.0.0', '::'
     if (-not $escutando) {
         throw 'O Ollama não aceitou perguntas da rede. Abra o Ollama, entre em Settings e ligue "Expose Ollama to the network".'
     }
 }
 
 $codigo = 0
+$registro = Join-Path $env:TEMP 'graphyte-ia.log'
+try { Start-Transcript $registro -Force | Out-Null } catch { }
 try {
     Passo 'Instalando a IA (Ollama)'
     if (Achar-Ollama) { Write-Host 'O Ollama já está instalado.' } else { Instalar-Ollama }
@@ -111,6 +118,7 @@ try {
     Write-Host "ERRO: $($_.Exception.Message)"
     Write-Host 'Para tentar de novo, abra "Graphyte - preparar a IA" no menu Iniciar.'
 }
+try { Stop-Transcript | Out-Null } catch { }
 if (-not $SemPausa -and ($codigo -ne 0 -or $Principal)) {
     Write-Host ''
     Read-Host 'Aperte Enter para fechar'
