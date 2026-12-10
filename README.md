@@ -51,7 +51,8 @@ O administrador não tem login: é quem está usando o programa no PC principal.
 
 ## Como instalar
 
-Distros Arch-Based sao as unicas funcionais no momento.
+Funciona em distros baseadas em **Arch** (CachyOS, Manjaro) e em **Ubuntu** (22.04 ou mais novo). Se o comando `git` não
+existir no Ubuntu, instale com `sudo apt install git`.
 
 ```bash
 git clone https://github.com/vitorhxnrique/graphyte

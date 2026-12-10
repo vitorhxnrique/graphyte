@@ -10,6 +10,15 @@ ler_configuracao() {
 modelo=$(ler_configuracao ollama.modelo)
 porta=$(ler_configuracao servidor.porta)
 
+if command -v pacman > /dev/null; then
+    distro=arch
+elif command -v apt-get > /dev/null; then
+    distro=ubuntu
+else
+    echo "Este instalador só funciona em distros baseadas em Arch ou Ubuntu."
+    exit 1
+fi
+
 passo() {
     echo
     echo "==> $1"
@@ -27,18 +36,62 @@ esperar_ollama() {
 instalar_pacotes() {
     local faltando=()
     for pacote in "$@"; do
-        pacman -Q "$pacote" > /dev/null 2>&1 || faltando+=("$pacote")
+        tem_pacote "$pacote" || faltando+=("$pacote")
     done
-    if [ ${#faltando[@]} -gt 0 ]; then
+    if [ ${#faltando[@]} -eq 0 ]; then
+        return
+    fi
+    if [ "$distro" = arch ]; then
         sudo pacman -S --needed "${faltando[@]}"
+    else
+        sudo apt-get update
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${faltando[@]}"
+    fi
+}
+
+tem_pacote() {
+    if [ "$distro" = arch ]; then
+        pacman -Q "$1" > /dev/null 2>&1
+    else
+        dpkg-query -W -f '${Status}' "$1" 2> /dev/null | grep -q '^install ok installed$'
+    fi
+}
+
+instalar_java() {
+    if [ "$distro" = arch ]; then
+        command -v javac > /dev/null || sudo pacman -S --needed jdk-openjdk
+        return
+    fi
+    # Não basta ter o javac: o Java que vem com o Maven não abre janelas. E no Ubuntu 22.04 o padrão é o 11.
+    local padrao
+    padrao=$(apt-cache depends default-jdk 2> /dev/null | sed -n 's/.*Depends: openjdk-\([0-9]*\)-jdk$/\1/p')
+    if [ "${padrao:-0}" -ge 21 ]; then
+        instalar_pacotes default-jdk
+    else
+        instalar_pacotes openjdk-21-jdk
+    fi
+    local versao
+    versao=$(javac -version 2>&1 | sed -n 's/^javac \([0-9]*\).*/\1/p')
+    if [ "${versao:-0}" -lt 21 ]; then
+        echo "O Graphyte precisa do Java 21 ou mais novo, e este PC está usando o ${versao:-desconhecido}."
+        echo "Rode 'sudo update-alternatives --config java' e 'sudo update-alternatives --config javac' e escolha o 21."
+        return 1
     fi
 }
 
 instalar_ollama() {
     if command -v ollama > /dev/null; then
         echo "O Ollama já está instalado."
-    else
+    elif [ "$distro" = arch ]; then
         sudo pacman -S --needed ollama
+    else
+        instalar_pacotes curl zstd
+        # Baixa inteiro antes de rodar: se a internet cair no meio, nada é instalado pela metade.
+        local script
+        script=$(mktemp)
+        curl -fsSL https://ollama.com/install.sh -o "$script"
+        sh "$script"
+        rm -f "$script"
     fi
 }
 
@@ -58,12 +111,15 @@ baixar_modelo() {
 
 instalar_principal() {
     passo "Instalando os programas"
-    instalar_pacotes maven postgresql
+    instalar_pacotes maven postgresql curl
     instalar_ollama
-    command -v javac > /dev/null || sudo pacman -S --needed jdk-openjdk
+    instalar_java
 
     passo "Ligando o banco de dados"
-    sudo test -f /var/lib/postgres/data/PG_VERSION || sudo -iu postgres initdb -D /var/lib/postgres/data
+    # No Ubuntu, o pacote do PostgreSQL já vem com o banco criado.
+    if [ "$distro" = arch ]; then
+        sudo test -f /var/lib/postgres/data/PG_VERSION || sudo -iu postgres initdb -D /var/lib/postgres/data
+    fi
     sudo systemctl enable --now postgresql
     for _ in $(seq 30); do
         pg_isready -q && break
@@ -104,6 +160,7 @@ FIM
 }
 
 instalar_ajudante() {
+    instalar_pacotes curl
     echo
     echo "Deixe o Graphyte ligado no PC principal: a janela dele mostra o endereço."
     local principal
