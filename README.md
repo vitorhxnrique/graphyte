@@ -41,9 +41,9 @@ O administrador não tem login: é quem está usando o programa no PC principal.
 
 **O Graphyte não está no menu?** Instale primeiro.
 
-## Como instalar (só uma vez em cada PC)
+## Como instalar
 
-Precisa do CachyOS e de internet. O instalador pede a sua senha e faz o resto sozinho.
+Distros Arch-Based sao as unicas funcionais no momento.
 
 ```bash
 git clone https://github.com/vitorhxnrique/graphyte
@@ -58,7 +58,7 @@ Ele pergunta o que o PC vai ser:
 | **1) PC principal** | É o que roda o Graphyte. Só um PC |
 | **2) PC ajudante** | Só responde perguntas. Quantos quiser |
 
-### Colocar um PC ajudante
+### Colocar um PC ajudante (Deve ser realizado sempre ao trocar de rede)
 
 1. Deixe o Graphyte **ligado no PC principal**. Os dois PCs precisam estar na mesma rede.
 2. No PC ajudante, rode o instalador e escolha **2**.
