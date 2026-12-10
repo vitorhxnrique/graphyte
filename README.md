@@ -53,7 +53,8 @@ O administrador não tem login: é quem está usando o programa no PC principal.
 
 ### No Windows 10 ou 11
 
-Baixe o **Instalar-Graphyte.exe**, abra e siga as telas. Ele pergunta se o PC vai ser o **principal** ou um
+Baixe o [**Instalar-Graphyte.exe**](https://github.com/vitorhxnrique/graphyte/releases/latest/download/Instalar-Graphyte.exe),
+abra e siga as telas. Ele pergunta se o PC vai ser o **principal** ou um
 **ajudante**, e faz o resto sozinho. Precisa de internet só na instalação, porque baixa uns 3 GB de IA.
 
 - O Windows avisa que o fornecedor é desconhecido: clique em **Mais informações → Executar assim mesmo**.
