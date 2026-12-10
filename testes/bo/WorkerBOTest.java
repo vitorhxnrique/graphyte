@@ -11,8 +11,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import vo.Administrador;
-import vo.Professor;
 import vo.Usuario;
+import vo.UsuarioAvancado;
 import vo.Worker;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,7 +30,7 @@ class WorkerBOTest {
     void preparar() throws Exception {
         Coordenador coordenador = new Coordenador(new ProvedorFalso(), new MenosOcupado());
         bo = new WorkerBO(new WorkerDAO(BancoDeTeste.criar()), coordenador, CAPACIDADE_PADRAO);
-        admin = new Administrador("Carla", "carla", "hash");
+        admin = Administrador.doPrograma();
     }
 
     @Test
@@ -71,9 +71,9 @@ class WorkerBOTest {
     @Test
     @DisplayName("só o administrador cadastra computadores")
     void exigeAdministrador() throws Exception {
-        Usuario professor = new Professor("Bruno", "bruno", "hash");
+        Usuario avancado = new UsuarioAvancado("Bruno", "bruno", "hash");
 
-        assertThrows(AcessoNegadoException.class, () -> bo.cadastrar(professor, "PC 01", "lab-pc01", null, null));
+        assertThrows(AcessoNegadoException.class, () -> bo.cadastrar(avancado, "PC 01", "lab-pc01", null, null));
         assertThrows(RegistroNaoEncontradoException.class, () -> bo.remover(admin, 999L));
     }
 }

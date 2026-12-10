@@ -7,10 +7,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import vo.Administrador;
-import vo.Aluno;
-import vo.Professor;
-import vo.Turma;
 import vo.Usuario;
+import vo.UsuarioAvancado;
+import vo.UsuarioComum;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -19,52 +18,45 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UsuarioDAOTest {
     private UsuarioDAO dao;
-    private TurmaDAO turmaDAO;
-    private Turma turma;
 
     @BeforeEach
     void preparar() throws Exception {
         ConexaoBanco conexao = BancoDeTeste.criar();
         dao = new UsuarioDAO(conexao);
-        turmaDAO = new TurmaDAO(conexao);
-        turma = turmaDAO.inserir(new Turma("2º ano A", 2026));
     }
 
     @Test
     @DisplayName("cada tipo salvo volta como a classe certa")
     void devolveASubclasseCerta() throws Exception {
-        Usuario aluno = dao.inserir(new Aluno("Ana", "ana", "hash", turma));
-        Usuario professor = dao.inserir(new Professor("Bruno", "bruno", "hash"));
+        Usuario comum = dao.inserir(new UsuarioComum("Ana", "ana", "hash"));
+        Usuario avancado = dao.inserir(new UsuarioAvancado("Bruno", "bruno", "hash"));
         Usuario admin = dao.inserir(new Administrador("Carla", "carla", "hash"));
 
-        Aluno lido = assertInstanceOf(Aluno.class, dao.buscarPorId(aluno.getId()).orElseThrow());
-        assertEquals("2º ano A", lido.getTurma().getNome());
-        assertInstanceOf(Professor.class, dao.buscarPorId(professor.getId()).orElseThrow());
+        assertInstanceOf(UsuarioComum.class, dao.buscarPorId(comum.getId()).orElseThrow());
+        assertInstanceOf(UsuarioAvancado.class, dao.buscarPorId(avancado.getId()).orElseThrow());
         assertInstanceOf(Administrador.class, dao.buscarPorId(admin.getId()).orElseThrow());
     }
 
     @Test
-    @DisplayName("UPDATE altera nome, login e turma")
+    @DisplayName("UPDATE altera nome, login e senha")
     void atualiza() throws Exception {
-        Aluno aluno = new Aluno("Ana", "ana", "hash", turma);
-        dao.inserir(aluno);
-        Turma outra = turmaDAO.inserir(new Turma("3º ano B", 2026));
-        aluno.setNome("Ana Souza");
-        aluno.setLogin("ana.souza");
-        aluno.setTurma(outra);
+        Usuario usuario = dao.inserir(new UsuarioComum("Ana", "ana", "hash"));
+        usuario.setNome("Ana Souza");
+        usuario.setLogin("ana.souza");
+        usuario.setSenhaHash("outro hash");
 
-        dao.atualizar(aluno);
+        dao.atualizar(usuario);
 
-        Aluno lido = (Aluno) dao.buscarPorId(aluno.getId()).orElseThrow();
+        Usuario lido = dao.buscarPorId(usuario.getId()).orElseThrow();
         assertEquals("Ana Souza", lido.getNome());
         assertEquals("ana.souza", lido.getLogin());
-        assertEquals(outra.getId(), lido.getTurma().getId());
+        assertEquals("outro hash", lido.getSenhaHash());
     }
 
     @Test
     @DisplayName("busca pelo login")
     void buscaPorLogin() throws Exception {
-        dao.inserir(new Professor("Bruno", "bruno", "hash"));
+        dao.inserir(new UsuarioAvancado("Bruno", "bruno", "hash"));
 
         assertEquals("Bruno", dao.buscarPorLogin("bruno").orElseThrow().getNome());
         assertTrue(dao.buscarPorLogin("ninguem").isEmpty());
@@ -73,26 +65,17 @@ class UsuarioDAOTest {
     @Test
     @DisplayName("DELETE remove o usuário")
     void remove() throws Exception {
-        Usuario usuario = dao.inserir(new Professor("Bruno", "bruno", "hash"));
+        Usuario usuario = dao.inserir(new UsuarioAvancado("Bruno", "bruno", "hash"));
 
         assertTrue(dao.remover(usuario.getId()));
         assertEquals(0, dao.contarTodos());
     }
 
     @Test
-    @DisplayName("conta só os alunos da turma")
-    void contaAlunosDaTurma() throws Exception {
-        dao.inserir(new Aluno("Ana", "ana", "hash", turma));
-        dao.inserir(new Professor("Bruno", "bruno", "hash"));
-
-        assertEquals(1, dao.contarAlunosDaTurma(turma.getId()));
-    }
-
-    @Test
     @DisplayName("login repetido vira PersistenciaException")
     void loginRepetido() throws Exception {
-        dao.inserir(new Professor("Bruno", "bruno", "hash"));
+        dao.inserir(new UsuarioAvancado("Bruno", "bruno", "hash"));
 
-        assertThrows(PersistenciaException.class, () -> dao.inserir(new Professor("Outro", "bruno", "hash")));
+        assertThrows(PersistenciaException.class, () -> dao.inserir(new UsuarioAvancado("Outro", "bruno", "hash")));
     }
 }

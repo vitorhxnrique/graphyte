@@ -33,7 +33,7 @@ public class WorkerBO {
 
     public Worker cadastrar(Usuario solicitante, String nome, String host, Integer porta, Integer capacidade)
             throws AcessoNegadoException, DadosInvalidosException, PersistenciaException {
-        Permissoes.exigirGerenciamento(solicitante);
+        Permissoes.exigirPainel(solicitante);
         Worker worker = new Worker(nome, host, porta == null ? Worker.PORTA_PADRAO_OLLAMA : porta,
                 capacidade == null ? capacidadePadrao : capacidade);
         exigirEnderecoLivre(worker, null);
@@ -46,7 +46,7 @@ public class WorkerBO {
                             Integer capacidade, Boolean ativo)
             throws AcessoNegadoException, DadosInvalidosException, RegistroNaoEncontradoException,
             PersistenciaException {
-        Permissoes.exigirGerenciamento(solicitante);
+        Permissoes.exigirPainel(solicitante);
         Worker worker = workerDAO.buscarPorId(id).orElseThrow(() -> new RegistroNaoEncontradoException("Computador", id));
         worker.setNome(nome);
         worker.setHost(host);
@@ -68,7 +68,7 @@ public class WorkerBO {
     public void remover(Usuario solicitante, Long id)
             throws AcessoNegadoException, DadosInvalidosException, RegistroNaoEncontradoException,
             PersistenciaException {
-        Permissoes.exigirGerenciamento(solicitante);
+        Permissoes.exigirPainel(solicitante);
         if (!workerDAO.remover(id)) {
             throw new RegistroNaoEncontradoException("Computador", id);
         }

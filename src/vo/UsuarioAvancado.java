@@ -2,10 +2,10 @@ package vo;
 
 import exception.DadosInvalidosException;
 
-public class Professor extends Usuario {
+public class UsuarioAvancado extends Usuario {
     public static final int LIMITE_DIARIO = 100;
 
-    public Professor(String nome, String login, String senhaHash) throws DadosInvalidosException {
+    public UsuarioAvancado(String nome, String login, String senhaHash) throws DadosInvalidosException {
         super(nome, login, senhaHash);
     }
 
@@ -16,11 +16,11 @@ public class Professor extends Usuario {
 
     @Override
     public boolean podeAcessarPainel() {
-        return true;
+        return false;
     }
 
     @Override
     public TipoUsuario getTipo() {
-        return TipoUsuario.PROFESSOR;
+        return TipoUsuario.AVANCADO;
     }
 }

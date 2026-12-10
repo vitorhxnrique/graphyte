@@ -12,7 +12,6 @@
     <div class="marca">Graph<span>yte</span></div>
     <div class="espaco"></div>
     <div class="info" id="info"></div>
-    <a href="/painel.html" id="linkPainel" class="oculto">Painel</a>
     <button class="link" id="sair">Sair</button>
   </header>
   <div id="mensagens"></div>
@@ -42,7 +41,7 @@
   function mostrarVazio() {
     mensagens.append(elemento("div", { classe: "vazio", id: "vazio" },
       elemento("strong", { texto: "Olá, " + usuario.nome.split(" ")[0] + "!" }),
-      "Pergunte qualquer coisa sobre as matérias. A resposta é gerada pelos computadores do laboratório, sem internet."));
+      "Pergunte o que quiser. A resposta é gerada pelos computadores desta rede, sem internet."));
   }
 
   function balaoPergunta(texto) {
@@ -64,7 +63,6 @@
   async function carregar() {
     usuario = await api("/api/eu");
     atualizarInfo();
-    if (usuario.podeAcessarPainel) document.getElementById("linkPainel").classList.remove("oculto");
     const historico = await api("/api/historico");
     if (historico.length === 0) mostrarVazio();
     for (const pedido of historico.reverse()) {

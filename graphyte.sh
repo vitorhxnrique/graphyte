@@ -7,4 +7,4 @@ if [ ! -f "$programa" ] || [ -n "$(find src recursos pom.xml -newer "$programa" 
 fi
 
 export _JAVA_AWT_WM_NONREPARENTING=1
-exec java -jar "$programa" --janela
+exec java -jar "$programa"

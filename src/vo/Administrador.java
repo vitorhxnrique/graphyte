@@ -7,6 +7,10 @@ public class Administrador extends Usuario {
         super(nome, login, senhaHash);
     }
 
+    public static Administrador doPrograma() throws DadosInvalidosException {
+        return new Administrador("Administrador", "programa", "sem-senha");
+    }
+
     @Override
     public int getLimiteDiario() {
         return SEM_LIMITE;
@@ -14,11 +18,6 @@ public class Administrador extends Usuario {
 
     @Override
     public boolean podeAcessarPainel() {
-        return true;
-    }
-
-    @Override
-    public boolean podeGerenciarCadastros() {
         return true;
     }
 

@@ -6,20 +6,19 @@ digraph Graphyte {
   subgraph cluster_vo { label="VO (dados)"; style=filled; color="#e8f0fe";
     Entidade [label="{«abstract»\nEntidade|- id: Long|+ equals() / hashCode()\l}"];
     Usuario [label="{«abstract»\nUsuario|- nome\l- login\l- senhaHash\l|+ getLimiteDiario()*\l+ podeAcessarPainel()*\l+ getTipo()*\l+ podePerguntar()\l}"];
-    Aluno [label="{Aluno|- turma: Turma\l|limite: 20\l}"];
-    Professor [label="{Professor|limite: 100\l}"];
+    UsuarioComum [label="{UsuarioComum|limite: 20\l}"];
+    UsuarioAvancado [label="{UsuarioAvancado|limite: 100\l}"];
     Administrador [label="{Administrador|sem limite\l}"];
-    Turma [label="{Turma|- nome\l- anoLetivo\l}"];
     Worker [label="{Worker|- host, porta\l- capacidadeMaxima\l- ativo, online\l- pedidosAtivos\l|+ iniciarAtendimento()\l+ finalizarAtendimento()\l+ marcarOffline()\l}"];
     Pedido [label="{Pedido|- pergunta, resposta\l- autor: Usuario\l- worker: Worker\l- status\l|+ iniciar()\l+ concluir()\l+ devolverParaFila()\l}"];
   }
   subgraph cluster_dao { label="DAO (banco)"; style=filled; color="#e6f4ea";
     Dao [label="{«interface»\nDao\<T, ID\>|+ inserir()\l+ buscarPorId()\l+ listarTodos()\l+ atualizar()\l+ remover()\l}"];
     DaoJdbc [label="{«abstract»\nDaoJdbc\<T\>|# mapear()*\l# getConsultaBase()*\l}"];
-    UsuarioDAO; TurmaDAO; WorkerDAO; PedidoDAO;
+    UsuarioDAO; WorkerDAO; PedidoDAO;
   }
   subgraph cluster_bo { label="BO (regras de negócio)"; style=filled; color="#fef7e0";
-    UsuarioBO; TurmaBO; WorkerBO; PedidoBO;
+    UsuarioBO; WorkerBO; PedidoBO;
     Coordenador [label="{Coordenador|- workers: List\<Worker\>\l- fila: Queue\<Pedido\>\l- motivosOffline: Map\l- observadores: List\l|+ atender()\l+ iniciarMonitor()\l}"];
     ObservadorDeWorker [label="{«interface»\nObservadorDeWorker\n(Observer)|+ workerFicouOnline()\l+ workerFicouOffline()\l}"];
   }
@@ -32,30 +31,39 @@ digraph Graphyte {
     ProvedorIABase [label="{«abstract»\nProvedorIABase\n(Template Method)|- totalRespostas\l- totalFalhas\l|+ responder()\l# gerarResposta()*\l}"];
     ProvedorOllama; ProvedorSimulado; ProvedorIAFactory [label="ProvedorIAFactory\n(Factory)"];
   }
-  subgraph cluster_view { label="View (web)"; style=filled; color="#eeeeee";
+  subgraph cluster_view { label="View (site e programa)"; style=filled; color="#eeeeee";
     ServidorWeb;
     ManipuladorBase [label="{«abstract»\nManipuladorBase|# tratar()*\l}"];
-    ManipuladorCrud [label="{«abstract»\nManipuladorCrud|# listar()* # criar()*\l# atualizar()* # remover()*\l}"];
-    ManipuladorSessao; ManipuladorChat; ManipuladorPainel; ManipuladorTurmas; ManipuladorUsuarios; ManipuladorWorkers; RegistroDeEventos;
+    ManipuladorSessao; ManipuladorChat; RegistroDeEventos;
+    Tela [label="{«interface»\nTela|+ mostrarNoAr()\l+ mostrarErro()\l}"];
+    TelaJanela; TelaTerminal;
+    Aba [label="{«abstract»\nAba|+ atualizar()\l# carregar()*\l}"];
+    AbaTabela [label="{«abstract»\nAbaTabela\<T\>|# buscar()*\l# montarLinha()*\l# abrir()*\l}"];
+    AbaCadastro [label="{«abstract»\nAbaCadastro\<T\>|# cadastrar()*\l# editar()*\l# excluir()*\l}"];
+    AbaInicio; AbaPerguntas; AbaComputadores; AbaUsuarios;
   }
 
   edge [dir=back, arrowtail=empty, style=solid];
-  Entidade -> {Usuario Turma Worker Pedido};
-  Usuario -> {Aluno Professor Administrador};
-  DaoJdbc -> {UsuarioDAO TurmaDAO WorkerDAO PedidoDAO};
+  Entidade -> {Usuario Worker Pedido};
+  Usuario -> {UsuarioComum UsuarioAvancado Administrador};
+  DaoJdbc -> {UsuarioDAO WorkerDAO PedidoDAO};
   ProvedorIABase -> {ProvedorOllama ProvedorSimulado};
-  ManipuladorBase -> {ManipuladorSessao ManipuladorChat ManipuladorPainel ManipuladorCrud};
-  ManipuladorCrud -> {ManipuladorTurmas ManipuladorUsuarios ManipuladorWorkers};
+  ManipuladorBase -> {ManipuladorSessao ManipuladorChat};
+  Aba -> {AbaInicio AbaTabela};
+  AbaTabela -> {AbaPerguntas AbaCadastro};
+  AbaCadastro -> {AbaComputadores AbaUsuarios};
   edge [style=dashed];
   Dao -> DaoJdbc;
   ProvedorIA -> ProvedorIABase;
   Estrategia -> {MenosOcupado RoundRobin};
-  ObservadorDeWorker -> RegistroDeEventos;
+  ObservadorDeWorker -> {RegistroDeEventos TelaJanela};
+  Tela -> {TelaJanela TelaTerminal};
   edge [dir=forward, arrowhead=vee, style=solid, color="#666666"];
   ServidorWeb -> ManipuladorBase;
-  {ManipuladorUsuarios} -> UsuarioBO; ManipuladorTurmas -> TurmaBO; ManipuladorWorkers -> WorkerBO;
-  ManipuladorChat -> PedidoBO; ManipuladorPainel -> Coordenador;
-  UsuarioBO -> UsuarioDAO; TurmaBO -> TurmaDAO; WorkerBO -> WorkerDAO; PedidoBO -> PedidoDAO;
+  TelaJanela -> Aba;
+  AbaUsuarios -> UsuarioBO; AbaComputadores -> WorkerBO; AbaPerguntas -> PedidoBO;
+  ManipuladorSessao -> UsuarioBO; ManipuladorChat -> PedidoBO; AbaInicio -> Coordenador;
+  UsuarioBO -> UsuarioDAO; WorkerBO -> WorkerDAO; PedidoBO -> PedidoDAO;
   PedidoBO -> Coordenador; WorkerBO -> Coordenador;
   Coordenador -> Estrategia; Coordenador -> ProvedorIA; Coordenador -> ObservadorDeWorker;
 }

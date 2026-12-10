@@ -6,9 +6,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import vo.Pedido;
-import vo.Professor;
 import vo.StatusPedido;
 import vo.Usuario;
+import vo.UsuarioComum;
 import vo.Worker;
 
 import java.time.LocalDate;
@@ -31,7 +31,7 @@ class PedidoDAOTest {
         dao = new PedidoDAO(conexao);
         usuarioDAO = new UsuarioDAO(conexao);
         workerDAO = new WorkerDAO(conexao);
-        autor = usuarioDAO.inserir(new Professor("Bruno", "bruno", "hash"));
+        autor = usuarioDAO.inserir(new UsuarioComum("Bruno", "bruno", "hash"));
         worker = workerDAO.inserir(new Worker("PC 01", "lab-pc01"));
     }
 
@@ -69,7 +69,7 @@ class PedidoDAOTest {
     @Test
     @DisplayName("histórico traz só os pedidos do autor, respeitando o máximo")
     void historicoDoAutor() throws Exception {
-        Usuario outro = usuarioDAO.inserir(new Professor("Carla", "carla", "hash"));
+        Usuario outro = usuarioDAO.inserir(new UsuarioComum("Carla", "carla", "hash"));
         dao.inserir(new Pedido("de outra pessoa", outro));
         salvarRespondido("a");
         salvarRespondido("b");

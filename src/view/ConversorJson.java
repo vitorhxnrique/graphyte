@@ -1,10 +1,7 @@
 package view;
 
-import vo.Aluno;
 import vo.Pedido;
-import vo.Turma;
 import vo.Usuario;
-import vo.Worker;
 
 import java.time.Duration;
 import java.time.format.DateTimeFormatter;
@@ -23,36 +20,7 @@ final class ConversorJson {
         json.put("nome", usuario.getNome());
         json.put("login", usuario.getLogin());
         json.put("tipo", usuario.getTipo().name());
-        if (usuario instanceof Aluno aluno) {
-            json.put("turmaId", aluno.getTurma().getId());
-            json.put("turmaNome", aluno.getTurma().getNome() + " (" + aluno.getTurma().getAnoLetivo() + ")");
-        }
         json.put("limiteDiario", usuario.getLimiteDiario() == Usuario.SEM_LIMITE ? null : usuario.getLimiteDiario());
-        json.put("podeAcessarPainel", usuario.podeAcessarPainel());
-        json.put("podeGerenciarCadastros", usuario.podeGerenciarCadastros());
-        return json;
-    }
-
-    static Map<String, Object> turma(Turma turma) {
-        Map<String, Object> json = new LinkedHashMap<>();
-        json.put("id", turma.getId());
-        json.put("nome", turma.getNome());
-        json.put("anoLetivo", turma.getAnoLetivo());
-        return json;
-    }
-
-    static Map<String, Object> worker(Worker worker, String motivoOffline) {
-        Map<String, Object> json = new LinkedHashMap<>();
-        json.put("id", worker.getId());
-        json.put("nome", worker.getNome());
-        json.put("host", worker.getHost());
-        json.put("porta", worker.getPorta());
-        json.put("capacidade", worker.getCapacidadeMaxima());
-        json.put("url", worker.getUrlBase());
-        json.put("ativo", worker.isAtivo());
-        json.put("online", worker.isOnline());
-        json.put("pedidosAtivos", worker.getPedidosAtivos());
-        json.put("motivo", motivoOffline);
         return json;
     }
 

@@ -3,7 +3,7 @@ package vo;
 import java.util.List;
 import java.util.Map;
 
-public record SituacaoDoLaboratorio(
+public record SituacaoDosComputadores(
         List<Worker> workers,
         Map<Long, String> motivosOffline,
         int pedidosNaFila,
@@ -14,7 +14,7 @@ public record SituacaoDoLaboratorio(
         int totalFalhas,
         double tempoMedioSegundos) {
 
-    public SituacaoDoLaboratorio {
+    public SituacaoDosComputadores {
         workers = List.copyOf(workers);
         motivosOffline = Map.copyOf(motivosOffline);
     }

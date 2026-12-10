@@ -61,7 +61,7 @@ public class Configuracao {
 
     public String getPromptSistema() {
         return texto("ollama.promptSistema",
-                "Você é um assistente educacional para estudantes. Responda em português do Brasil, de forma clara e curta.");
+                "Você é um assistente prestativo. Responda sempre em português do Brasil, de forma clara e curta.");
     }
 
     public String getBalanceamento() {

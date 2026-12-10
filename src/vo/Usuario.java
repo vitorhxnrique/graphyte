@@ -26,10 +26,6 @@ public abstract class Usuario extends Entidade {
 
     public abstract TipoUsuario getTipo();
 
-    public boolean podeGerenciarCadastros() {
-        return false;
-    }
-
     public boolean podePerguntar(int perguntasFeitasHoje) {
         return perguntasFeitasHoje < getLimiteDiario();
     }

@@ -12,12 +12,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import vo.Administrador;
 import vo.Pedido;
-import vo.Professor;
 import vo.StatusPedido;
-import vo.Turma;
-import vo.Aluno;
 import vo.Usuario;
+import vo.UsuarioAvancado;
+import vo.UsuarioComum;
 import vo.Worker;
 
 import java.util.ArrayList;
@@ -39,6 +39,7 @@ class CoordenadorTest {
     private Worker pc1;
     private Worker pc2;
     private Usuario autor;
+    private Usuario admin;
     private long proximoId = 1;
 
     @BeforeEach
@@ -48,7 +49,8 @@ class CoordenadorTest {
         pc1 = criarPc(1L, "PC 01", "lab-pc01");
         pc2 = criarPc(2L, "PC 02", "lab-pc02");
         coordenador.sincronizar(List.of(pc1, pc2));
-        autor = new Professor("Bruno", "bruno", "hash");
+        autor = new UsuarioAvancado("Bruno", "bruno", "hash");
+        admin = Administrador.doPrograma();
     }
 
     @AfterEach
@@ -71,7 +73,7 @@ class CoordenadorTest {
     }
 
     private void aguardar(int naFila, int atendendo) throws Exception {
-        while (coordenador.obterSituacao(autor).pedidosNaFila() != naFila
+        while (coordenador.obterSituacao(admin).pedidosNaFila() != naFila
                 || provedor.getAtendimentos().size() != atendendo) {
             Thread.sleep(10);
         }
@@ -101,18 +103,18 @@ class CoordenadorTest {
 
         assertThrows(NenhumWorkerDisponivelException.class,
                 () -> coordenador.atender(novoPedido(), new OuvinteMudo()));
-        assertEquals(0, coordenador.obterSituacao(autor).pedidosNaFila());
+        assertEquals(0, coordenador.obterSituacao(admin).pedidosNaFila());
     }
 
     @Test
     @DisplayName("FILA: com os PCs cheios o pedido espera e depois é atendido")
     void fila() throws Exception {
         provedor.segurarRespostas();
-        try (ExecutorService alunos = Executors.newVirtualThreadPerTaskExecutor()) {
+        try (ExecutorService pessoas = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Pedido> pedidos = List.of(novoPedido(), novoPedido(), novoPedido());
             List<Future<Object>> envios = new ArrayList<>();
             for (Pedido pedido : pedidos) {
-                envios.add(alunos.submit(() -> {
+                envios.add(pessoas.submit(() -> {
                     coordenador.atender(pedido, new OuvinteMudo());
                     return null;
                 }));
@@ -127,7 +129,7 @@ class CoordenadorTest {
                 envio.get();
             }
             assertTrue(pedidos.stream().allMatch(p -> p.getStatus() == StatusPedido.CONCLUIDO));
-            assertEquals(0, coordenador.obterSituacao(autor).pedidosNaFila());
+            assertEquals(0, coordenador.obterSituacao(admin).pedidosNaFila());
         }
     }
 
@@ -155,7 +157,7 @@ class CoordenadorTest {
         }
 
         assertEquals(List.of("PC 01 caiu", "PC 02 voltou"), avisos.stream().sorted().toList());
-        assertEquals("sem conexão", coordenador.obterSituacao(autor).motivosOffline().get(1L));
+        assertEquals("sem conexão", coordenador.obterSituacao(admin).motivosOffline().get(1L));
     }
 
     @Test
@@ -181,11 +183,12 @@ class CoordenadorTest {
     }
 
     @Test
-    @DisplayName("aluno não vê a situação do laboratório")
-    void alunoNaoVePainel() throws Exception {
-        Usuario aluno = new Aluno("Ana", "ana", "hash", new Turma("2º ano A", 2026));
+    @DisplayName("só o administrador vê a situação dos computadores")
+    void soAdministradorVePainel() throws Exception {
+        Usuario comum = new UsuarioComum("Ana", "ana", "hash");
 
-        assertThrows(AcessoNegadoException.class, () -> coordenador.obterSituacao(aluno));
+        assertThrows(AcessoNegadoException.class, () -> coordenador.obterSituacao(comum));
+        assertThrows(AcessoNegadoException.class, () -> coordenador.obterSituacao(autor));
     }
 
     @Test

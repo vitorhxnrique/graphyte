@@ -28,12 +28,11 @@ public class PedidoDAO extends DaoJdbc<Pedido> {
         return "SELECT p.id, p.pergunta, p.resposta, p.mensagem_erro, p.status, "
                 + "p.criado_em, p.iniciado_em, p.concluido_em, "
                 + "a.id AS a_id, a.nome AS a_nome, a.login AS a_login, a.senha_hash AS a_senha_hash, "
-                + "a.tipo AS a_tipo, a.turma_id AS a_turma_id, t.nome AS a_turma_nome, t.ano_letivo AS a_turma_ano, "
+                + "a.tipo AS a_tipo, "
                 + "w.id AS w_id, w.nome AS w_nome, w.host AS w_host, w.porta AS w_porta, w.ativo AS w_ativo, "
                 + "w.capacidade AS w_capacidade "
                 + "FROM pedidos p "
                 + "JOIN usuarios a ON a.id = p.autor_id "
-                + "LEFT JOIN turmas t ON t.id = a.turma_id "
                 + "LEFT JOIN workers w ON w.id = p.worker_id";
     }
 

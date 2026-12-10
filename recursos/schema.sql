@@ -1,18 +1,18 @@
-CREATE TABLE IF NOT EXISTS turmas (
-    id BIGSERIAL PRIMARY KEY,
-    nome VARCHAR(60) NOT NULL,
-    ano_letivo INTEGER NOT NULL,
-    UNIQUE (nome, ano_letivo)
-);
-
 CREATE TABLE IF NOT EXISTS usuarios (
     id BIGSERIAL PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     login VARCHAR(30) NOT NULL UNIQUE,
     senha_hash VARCHAR(100) NOT NULL,
-    tipo VARCHAR(20) NOT NULL CHECK (tipo IN ('ALUNO', 'PROFESSOR', 'ADMINISTRADOR')),
-    turma_id BIGINT REFERENCES turmas (id) ON DELETE RESTRICT
+    tipo VARCHAR(20) NOT NULL
 );
+
+ALTER TABLE usuarios DROP CONSTRAINT IF EXISTS usuarios_tipo_check;
+UPDATE usuarios SET tipo = 'COMUM' WHERE tipo = 'ALUNO';
+UPDATE usuarios SET tipo = 'AVANCADO' WHERE tipo = 'PROFESSOR';
+ALTER TABLE usuarios ADD CONSTRAINT usuarios_tipo_check CHECK (tipo IN ('COMUM', 'AVANCADO', 'ADMINISTRADOR'));
+
+ALTER TABLE usuarios DROP COLUMN IF EXISTS turma_id;
+DROP TABLE IF EXISTS turmas;
 
 CREATE TABLE IF NOT EXISTS workers (
     id BIGSERIAL PRIMARY KEY,

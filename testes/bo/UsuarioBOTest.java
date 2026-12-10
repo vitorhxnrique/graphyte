@@ -2,19 +2,18 @@ package bo;
 
 import apoio.BancoDeTeste;
 import config.ConexaoBanco;
-import dao.TurmaDAO;
 import dao.UsuarioDAO;
 import exception.AcessoNegadoException;
 import exception.CredenciaisInvalidasException;
 import exception.DadosInvalidosException;
-import exception.RegistroNaoEncontradoException;
 import exception.UsuarioNaoEncontradoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import vo.Aluno;
-import vo.Turma;
+import org.mindrot.jbcrypt.BCrypt;
+import vo.Administrador;
 import vo.Usuario;
+import vo.UsuarioComum;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -24,20 +23,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UsuarioBOTest {
     private UsuarioBO bo;
+    private UsuarioDAO usuarioDAO;
     private Usuario admin;
-    private Turma turma;
 
     @BeforeEach
     void preparar() throws Exception {
         ConexaoBanco conexao = BancoDeTeste.criar();
-        TurmaDAO turmaDAO = new TurmaDAO(conexao);
-        bo = new UsuarioBO(new UsuarioDAO(conexao), turmaDAO);
-        admin = bo.criarAdministradorInicialSeNecessario().orElseThrow();
-        turma = turmaDAO.inserir(new Turma("2º ano A", 2026));
+        usuarioDAO = new UsuarioDAO(conexao);
+        bo = new UsuarioBO(usuarioDAO);
+        admin = Administrador.doPrograma();
     }
 
     private Usuario cadastrarAna() throws Exception {
-        return bo.cadastrar(admin, "ALUNO", "Ana Souza", "ana", "123456", turma.getId());
+        return bo.cadastrar(admin, "COMUM", "Ana Souza", "ana", "123456");
     }
 
     @Test
@@ -72,12 +70,12 @@ class UsuarioBOTest {
     @DisplayName("só o administrador cadastra, lista e exclui usuários")
     void exigeAdministrador() throws Exception {
         Usuario ana = cadastrarAna();
-        Usuario professor = bo.cadastrar(admin, "PROFESSOR", "Bruno", "bruno", "123456", null);
+        Usuario avancado = bo.cadastrar(admin, "AVANCADO", "Bruno", "bruno", "123456");
 
         assertThrows(AcessoNegadoException.class,
-                () -> bo.cadastrar(ana, "ALUNO", "Caio", "caio", "123456", turma.getId()));
-        assertThrows(AcessoNegadoException.class, () -> bo.listar(professor));
-        assertThrows(AcessoNegadoException.class, () -> bo.remover(professor, ana.getId()));
+                () -> bo.cadastrar(ana, "COMUM", "Caio", "caio", "123456"));
+        assertThrows(AcessoNegadoException.class, () -> bo.listar(avancado));
+        assertThrows(AcessoNegadoException.class, () -> bo.remover(avancado, ana.getId()));
     }
 
     @Test
@@ -86,15 +84,15 @@ class UsuarioBOTest {
         cadastrarAna();
 
         assertThrows(DadosInvalidosException.class,
-                () -> bo.cadastrar(admin, "PROFESSOR", "Outra", "ana", "123456", null));
+                () -> bo.cadastrar(admin, "AVANCADO", "Outra", "ana", "123456"));
         assertThrows(DadosInvalidosException.class,
-                () -> bo.cadastrar(admin, "PROFESSOR", "Bruno", "bruno", "123", null));
+                () -> bo.cadastrar(admin, "AVANCADO", "Bruno", "bruno", "123"));
         assertThrows(DadosInvalidosException.class,
-                () -> bo.cadastrar(admin, "DIRETOR", "Bruno", "bruno", "123456", null));
+                () -> bo.cadastrar(admin, "DIRETOR", "Bruno", "bruno", "123456"));
         assertThrows(DadosInvalidosException.class,
-                () -> bo.cadastrar(admin, "ALUNO", "Caio", "caio", "123456", null));
-        assertThrows(RegistroNaoEncontradoException.class,
-                () -> bo.cadastrar(admin, "ALUNO", "Caio", "caio", "123456", 999L));
+                () -> bo.cadastrar(admin, null, "Caio", "caio", "123456"));
+        assertThrows(DadosInvalidosException.class,
+                () -> bo.cadastrar(admin, "COMUM", " ", "caio", "123456"));
     }
 
     @Test
@@ -102,9 +100,9 @@ class UsuarioBOTest {
     void editaSemTrocarSenha() throws Exception {
         Usuario ana = cadastrarAna();
 
-        Usuario editada = bo.atualizar(admin, ana.getId(), "Ana Lima", "ana.lima", "", turma.getId());
+        Usuario editada = bo.atualizar(admin, ana.getId(), "Ana Lima", "ana.lima", "");
 
-        assertInstanceOf(Aluno.class, editada);
+        assertInstanceOf(UsuarioComum.class, editada);
         assertEquals("Ana Lima", bo.autenticar("ana.lima", "123456").getNome());
     }
 
@@ -113,28 +111,37 @@ class UsuarioBOTest {
     void editaTrocandoSenha() throws Exception {
         Usuario ana = cadastrarAna();
 
-        bo.atualizar(admin, ana.getId(), "Ana Souza", "ana", "novasenha", turma.getId());
+        bo.atualizar(admin, ana.getId(), "Ana Souza", "ana", "novasenha");
 
         assertEquals("ana", bo.autenticar("ana", "novasenha").getLogin());
         assertThrows(CredenciaisInvalidasException.class, () -> bo.autenticar("ana", "123456"));
     }
 
     @Test
-    @DisplayName("exclui outro usuário, mas nunca a si mesmo")
+    @DisplayName("excluir apaga o usuário")
     void exclui() throws Exception {
         Usuario ana = cadastrarAna();
 
         bo.remover(admin, ana.getId());
 
         assertThrows(UsuarioNaoEncontradoException.class, () -> bo.buscarPorId(ana.getId()));
-        assertThrows(DadosInvalidosException.class, () -> bo.remover(admin, admin.getId()));
         assertThrows(UsuarioNaoEncontradoException.class, () -> bo.remover(admin, 999L));
     }
 
     @Test
-    @DisplayName("o administrador inicial só é criado uma vez")
-    void administradorInicialUnico() throws Exception {
-        assertTrue(bo.criarAdministradorInicialSeNecessario().isEmpty());
-        assertEquals(1, bo.listar(admin).size());
+    @DisplayName("administrador não entra pelo site, nem com a senha certa")
+    void administradorNaoEntraNoSite() throws Exception {
+        usuarioDAO.inserir(new Administrador("Carla", "carla", BCrypt.hashpw("123456", BCrypt.gensalt())));
+
+        assertThrows(AcessoNegadoException.class, () -> bo.autenticar("carla", "123456"));
+        assertThrows(CredenciaisInvalidasException.class, () -> bo.autenticar("carla", "errada"));
+    }
+
+    @Test
+    @DisplayName("não dá para criar conta de administrador")
+    void naoCriaAdministrador() throws Exception {
+        assertThrows(DadosInvalidosException.class,
+                () -> bo.cadastrar(admin, "ADMINISTRADOR", "Carla", "carla", "123456"));
+        assertTrue(bo.listar(admin).isEmpty());
     }
 }

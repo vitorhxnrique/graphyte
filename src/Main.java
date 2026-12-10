@@ -3,14 +3,12 @@ import bo.Coordenador;
 import bo.DadosDeDemonstracao;
 import bo.ObservadorDeWorker;
 import bo.PedidoBO;
-import bo.TurmaBO;
 import bo.UsuarioBO;
 import bo.WorkerBO;
 import config.ConexaoBanco;
 import config.Configuracao;
 import config.InicializadorBanco;
 import dao.PedidoDAO;
-import dao.TurmaDAO;
 import dao.UsuarioDAO;
 import dao.WorkerDAO;
 import exception.DadosInvalidosException;
@@ -20,11 +18,13 @@ import provedor.ProvedorIA;
 import provedor.ProvedorIAFactory;
 import view.RegistroDeEventos;
 import view.ServidorWeb;
+import view.Servicos;
 import view.Tela;
-import view.TelaJanela;
 import view.TelaTerminal;
+import view.janela.TelaJanela;
 import vo.Administrador;
 
+import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.net.BindException;
 import java.net.Inet4Address;
@@ -34,15 +34,14 @@ import java.net.SocketException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 public class Main {
 
     public static void main(String[] args) {
         List<String> argumentos = new ArrayList<>(List.of(args));
-        boolean comJanela = argumentos.remove("--janela");
+        boolean semJanela = argumentos.remove("--terminal") || GraphicsEnvironment.isHeadless();
         Path arquivoConfiguracao = Path.of(argumentos.isEmpty() ? "graphyte.properties" : argumentos.get(0));
-        Tela tela = comJanela ? new TelaJanela() : new TelaTerminal();
+        Tela tela = semJanela ? new TelaTerminal() : new TelaJanela();
         try {
             Configuracao configuracao = Configuracao.carregar(arquivoConfiguracao);
 
@@ -51,7 +50,6 @@ public class Main {
             new InicializadorBanco(conexao).criarTabelas();
 
             UsuarioDAO usuarioDAO = new UsuarioDAO(conexao);
-            TurmaDAO turmaDAO = new TurmaDAO(conexao);
             WorkerDAO workerDAO = new WorkerDAO(conexao);
             PedidoDAO pedidoDAO = new PedidoDAO(conexao);
 
@@ -64,17 +62,17 @@ public class Main {
                 coordenador.adicionarObservador(observador);
             }
 
-            UsuarioBO usuarioBO = new UsuarioBO(usuarioDAO, turmaDAO);
-            TurmaBO turmaBO = new TurmaBO(turmaDAO, usuarioDAO);
+            UsuarioBO usuarioBO = new UsuarioBO(usuarioDAO);
             WorkerBO workerBO = new WorkerBO(workerDAO, coordenador,
                     configuracao.getCapacidadePorWorker());
             PedidoBO pedidoBO = new PedidoBO(pedidoDAO, coordenador);
 
-            prepararPrimeiroUso(configuracao, usuarioBO, turmaBO, workerBO);
+            Administrador administrador = Administrador.doPrograma();
             workerBO.carregarNoCoordenador();
+            prepararPrimeiroUso(administrador, configuracao, usuarioBO, workerBO);
 
             int porta = configuracao.getPortaServidor();
-            ServidorWeb servidor = new ServidorWeb(porta, usuarioBO, turmaBO, workerBO, pedidoBO, coordenador, eventos);
+            ServidorWeb servidor = new ServidorWeb(porta, usuarioBO, pedidoBO, eventos);
             coordenador.iniciarMonitor(configuracao.getIntervaloMonitorSegundos());
             servidor.iniciar();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -83,7 +81,8 @@ public class Main {
             }));
 
             System.out.println("Provedor: " + provedor.getNome() + ", modelo: " + provedor.getModelo());
-            tela.mostrarNoAr(enderecosDaRede(porta));
+            tela.mostrarNoAr(enderecosDaRede(porta), new Servicos(administrador, usuarioBO, workerBO,
+                    pedidoBO, coordenador, eventos));
         } catch (PersistenciaException e) {
             tela.mostrarErro("Problema com o banco de dados: " + e.getMessage()
                     + "\nConfira se o PostgreSQL está ligado e os dados em " + arquivoConfiguracao + ".");
@@ -98,21 +97,18 @@ public class Main {
         }
     }
 
-    private static void prepararPrimeiroUso(Configuracao configuracao, UsuarioBO usuarioBO, TurmaBO turmaBO,
-                                            WorkerBO workerBO) throws GraphyteException {
-        Optional<Administrador> administrador = usuarioBO.criarAdministradorInicialSeNecessario();
-        if (administrador.isEmpty()) {
+    private static void prepararPrimeiroUso(Administrador administrador, Configuracao configuracao,
+                                            UsuarioBO usuarioBO, WorkerBO workerBO)
+            throws GraphyteException {
+        boolean bancoVazio = usuarioBO.listar(administrador).isEmpty()
+                && workerBO.listar(administrador).isEmpty();
+        if (!bancoVazio || !configuracao.isDadosDemonstracao()) {
             return;
         }
-        System.out.println("Primeiro uso: criado o usuário '" + UsuarioBO.LOGIN_ADMIN_INICIAL + "' com a senha '"
-                + UsuarioBO.SENHA_ADMIN_INICIAL + "'. Troque a senha no painel.");
-        if (configuracao.isDadosDemonstracao()) {
-            boolean simulado = configuracao.getProvedor().equals("simulado");
-            new DadosDeDemonstracao(usuarioBO, turmaBO, workerBO).criar(administrador.get(), simulado);
-            System.out.println("Dados de demonstração criados: alunos 'ana' e 'caio', professor 'bruno' (senha "
-                    + DadosDeDemonstracao.SENHA_PADRAO + ")" + (simulado ? " e 3 computadores fictícios."
-                    : " e o computador 'Este PC' (Ollama em 127.0.0.1)."));
-        }
+        boolean simulado = configuracao.getProvedor().equals("simulado");
+        new DadosDeDemonstracao(usuarioBO, workerBO).criar(administrador, simulado);
+        System.out.println("Primeiro uso: criados os usuários 'ana', 'caio' e 'bruno', com a senha '"
+                + DadosDeDemonstracao.SENHA_PADRAO + "'.");
     }
 
     private static List<String> enderecosDaRede(int porta) {

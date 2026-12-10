@@ -7,7 +7,7 @@ import exception.FalhaNoProvedorException;
 import exception.NenhumWorkerDisponivelException;
 import provedor.ProvedorIA;
 import vo.Pedido;
-import vo.SituacaoDoLaboratorio;
+import vo.SituacaoDosComputadores;
 import vo.Usuario;
 import vo.Worker;
 
@@ -215,9 +215,9 @@ public class Coordenador {
         return List.copyOf(workers);
     }
 
-    public synchronized SituacaoDoLaboratorio obterSituacao(Usuario solicitante) throws AcessoNegadoException {
+    public synchronized SituacaoDosComputadores obterSituacao(Usuario solicitante) throws AcessoNegadoException {
         Permissoes.exigirPainel(solicitante);
-        return new SituacaoDoLaboratorio(workers, motivosOffline, fila.size(),
+        return new SituacaoDosComputadores(workers, motivosOffline, fila.size(),
                 provedor.getModelo(), provedor.getNome(), estrategia.getNome(), provedor.getTotalRespostas(), provedor.getTotalFalhas(),
                 provedor.getTempoMedioSegundos());
     }

@@ -92,11 +92,11 @@ instalar_principal() {
 [Desktop Entry]
 Type=Application
 Name=Graphyte
-Comment=IA da escola, sem internet
+Comment=IA local, sem internet
 Exec="$PWD/graphyte.sh"
 Icon=$PWD/recursos/icone.svg
 Terminal=false
-Categories=Education;
+Categories=Utility;
 FIM
 
     echo
@@ -137,7 +137,7 @@ instalar_ajudante() {
     local meu_ip
     meu_ip=$(ip route get "$principal" | sed -n 's/.* src \([0-9.]*\).*/\1/p')
     echo
-    echo "PRONTO! Agora, no site, entre como admin, abra Painel > Computadores e cadastre:"
+    echo "PRONTO! Agora, no PC principal, abra o Graphyte, clique em Computadores > Novo computador e use:"
     echo
     echo "    IP: $meu_ip"
     echo "    Porta: 11434"

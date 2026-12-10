@@ -1,20 +1,38 @@
 # Graphyte
 
-Uma IA gratuita para a escola, que funciona sem internet. Os alunos perguntam pelo celular e os computadores
-do laboratório respondem.
+Uma IA gratuita e privada, que funciona sem internet. As pessoas perguntam pelo celular e os computadores da rede
+respondem. Serve para escolas, empresas, bibliotecas ou até em casa.
 
 ## Como usar
 
-1. Abra o **Graphyte** pelo menu de aplicativos. A janela dele aparece e o site abre sozinho no navegador.
-2. Para usar no celular, conecte na mesma rede do PC e abra o endereço que aparece na janela.
-3. Para desligar, clique em **Desligar**.
+O Graphyte tem duas partes:
 
-| Login   | Senha      | Quem é        | O que acessa             |
-|---------|------------|---------------|--------------------------|
-| `ana`   | `123456`   | Aluna         | Chat                     |
-| `caio`  | `123456`   | Aluno         | Chat                     |
-| `bruno` | `123456`   | Professor     | Chat e painel            |
-| `admin` | `admin123` | Administrador | Chat, painel e cadastros |
+| Parte | Onde fica | Para que serve |
+|---|---|---|
+| **Programa** | No PC principal | Gerenciar tudo: computadores, usuários e perguntas |
+| **Site** | No navegador do celular ou de outro PC | Só fazer perguntas |
+
+1. Abra o **Graphyte** pelo menu de aplicativos e espere aparecer **● No ar**. Deixe a janela aberta.
+2. No celular, na mesma rede, abra o endereço que aparece na aba **Início** e entre com um destes logins:
+
+| Login   | Senha    | Tipo     | Perguntas por dia |
+|---------|----------|----------|-------------------|
+| `ana`   | `123456` | Comum    | 20                |
+| `caio`  | `123456` | Comum    | 20                |
+| `bruno` | `123456` | Avançado | 100               |
+
+3. Para desligar, clique em **Desligar**. O site sai do ar para todos.
+
+## Tipos de usuário
+
+| Tipo | Onde usa | O que pode fazer |
+|---|---|---|
+| **Comum** | No site | Fazer até 20 perguntas por dia e ver as próprias perguntas |
+| **Avançado** | No site | O mesmo, com até 100 perguntas por dia |
+| **Administrador** | No programa | Cadastrar computadores e usuários e ver as perguntas de todos |
+
+O administrador não tem login: é quem está usando o programa no PC principal. Para criar mais logins, use a aba
+**Usuários**.
 
 **O Graphyte não está no menu?** Instale primeiro.
 
@@ -40,12 +58,12 @@ Ele pergunta o que o PC vai ser:
 1. Deixe o Graphyte **ligado no PC principal**. Os dois PCs precisam estar na mesma rede.
 2. No PC ajudante, rode o instalador e escolha **2**.
 3. Quando ele pedir, digite o endereço que aparece na janela do Graphyte do PC principal.
-4. No final, ele mostra um IP. No site, entre como `admin`, abra **Painel → Computadores** e cadastre esse IP.
+4. No final, ele mostra um IP. No programa do PC principal, abra **Computadores → Novo computador** e cadastre esse IP.
 
-Na aba **Laboratório**, a bolinha dele deve ficar verde em até 10 segundos.
+Na lista, a situação dele deve mudar para **Online** em até 10 segundos.
 
-Para ver o ajudante respondendo, edite os outros PCs no painel e ponha **Ativo: Não**, porque com todos livres responde
-sempre o primeiro da lista. Depois, volte para **Sim**.
+Para ver o ajudante respondendo, edite os outros PCs e desmarque **Ativo**, porque com todos livres responde sempre
+o primeiro da lista. Depois, marque de novo.
 
 ## Se der problema
 
@@ -54,13 +72,13 @@ sempre o primeiro da lista. Depois, volte para **Sim**.
 | A janela diz que o Graphyte já está aberto | Feche o outro, na janela ou no terminal |
 | A janela fala de problema com o banco | Rode `./instalar.sh` de novo e escolha **1** |
 | O celular não abre o site | Confira se está na mesma rede. Se a janela mostra dois endereços, tente o outro |
-| "Nenhum computador disponível" | Veja o motivo em **Painel → Laboratório** |
-| O ajudante está offline | Rode `./instalar.sh` **nele** de novo, escolha **2** e confira se o IP mostrado é o mesmo do painel |
-| Mudou de rede (de casa para a escola) | Os IPs mudam. Rode `./instalar.sh` de novo no ajudante e corrija o IP dele no painel |
+| "Nenhum computador disponível" | Veja o motivo na aba **Computadores** |
+| O ajudante está offline | Rode `./instalar.sh` **nele** de novo, escolha **2** e confira se o IP mostrado é o mesmo da aba **Computadores** |
+| O PC mudou de rede | Os IPs mudam. Rode `./instalar.sh` de novo no ajudante e corrija o IP dele na aba **Computadores** |
 | A primeira resposta demora | É normal: a IA está sendo carregada. As próximas são rápidas |
 | O `pacman` dá erro 404 | Rode `sudo pacman -Syu` e depois `./instalar.sh` de novo |
 
-Também dá para ligar pelo terminal, sem a janela: `mvn compile exec:java`.
+Também dá para abrir pelo terminal: `mvn compile exec:java`.
 
 ## Sobre o código
 
@@ -70,12 +88,12 @@ View (view/)  →  BO (bo/)  →  DAO (dao/)  →  PostgreSQL
         balanceamento/ (Strategy)   provedor/ (Factory) → Ollama
 ```
 
-- **view/**: janela do programa, site, login, chat e painel.
+- **view/**: o site (login e chat). **view/janela/**: o programa, que usa a biblioteca FlatLaf na aparência.
 - **bo/**: regras de negócio e o `Coordenador`, que cuida da fila e escolhe o PC.
 - **dao/**: acesso ao banco.
-- **vo/**: dados que passam entre as camadas (`Usuario`, `Turma`, `Worker`, `Pedido`).
+- **vo/**: dados que passam entre as camadas (`Usuario`, `Worker`, `Pedido`).
 - **Padrões de projeto**: Strategy, Factory, Observer e Template Method.
 
-Para rodar os 54 testes do BO e do DAO: `mvn test`. As configurações ficam em `graphyte.properties`.
+Para rodar os 44 testes do BO e do DAO: `mvn test`. As configurações ficam em `graphyte.properties`.
 
 ![Diagrama de classes](docs/diagrama-classes.png)
