@@ -1,5 +1,10 @@
 # Graphyte
 
+
+![Hexagon](imgs/hexagono_animado.gif)
+
+##
+
 Uma IA gratuita e privada, que funciona sem internet. As pessoas perguntam pelo celular e os computadores da rede
 respondem. Serve para escolas, empresas, bibliotecas ou até em casa.
 
